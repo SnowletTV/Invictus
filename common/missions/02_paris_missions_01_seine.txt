@@ -1,4 +1,4 @@
-﻿# PRE-TASK HEADER & POTENTIALS
+# PRE-TASK HEADER & POTENTIALS
 # =========================================================================
 parisii_lutetia_mission = {
     header = "parisii_lutetia_mission_header"
@@ -28,6 +28,14 @@ parisii_lutetia_mission = {
         save_scope_as = paris_mission_scope
         start_mission_ai_effect = yes
         set_variable = { name = seine_forts_built value = 0 }
+        if = {
+            limit = {
+                NOT = { has_variable = parisii_old_guard_appeased }
+                NOT = { has_variable = parisii_old_guard_defeated }
+                NOT = { has_variable = parisii_old_guard_revolt_fired }
+            }
+            set_variable = { name = old_guard_discontent value = 0 }
+        }
     }
 
     abort = { 
@@ -43,10 +51,12 @@ parisii_lutetia_mission = {
         remove_variable = ctl_envoy_dispatched
         remove_variable = snn_envoy_dispatched
         remove_variable = belgoi_summons_dispatched
+        parisii_clear_old_guard_discontent_effect = yes
     }
 
     on_completion = {
         complete_mission_effect = yes
+        parisii_clear_old_guard_discontent_effect = yes
     }
 
 # =========================================================================
@@ -174,13 +184,6 @@ parisii_lutetia_mission = {
             trigger_event = { id = me_parisii.2 }
         }
 
-        highlight = {
-            scope:province = {
-                has_owner = yes
-                owner = c:CTL
-            }
-        }
-
         on_completion = {
             remove_variable = ctl_envoy_dispatched
             show_as_tooltip = {
@@ -188,21 +191,7 @@ parisii_lutetia_mission = {
                 current_ruler = { add_popularity = 10 }
                 area:suaeuconia_area = { add_provincial_claim_effect = yes }
             }
-            if = {
-                limit = {
-                    exists = c:CTL
-                    c:CTL = {
-                        is_subject_of = root
-                        NOT = { has_country_modifier = catalaunian_trade_covenant }
-                    }
-                    p:2450 = { has_province_modifier = catalaunian_trade_routes }
-                }
-                c:CTL = {
-                    add_country_modifier = {
-                        name = catalaunian_trade_covenant
-                    }
-                }
-            }
+            # Accord modifiers are applied directly upon Catalaunian acceptance in me_parisii.6.
         }
     }
 
@@ -249,29 +238,8 @@ parisii_lutetia_mission = {
         
         on_start = {
             set_variable = snn_envoy_dispatched
-            if = {
-                limit = {
-                    exists = c:CTL
-                    c:CTL = {
-                        is_subject_of = root
-                        NOT = { has_country_modifier = catalaunian_trade_covenant }
-                    }
-                    p:2450 = { has_province_modifier = catalaunian_trade_routes }
-                }
-                c:CTL = {
-                    add_country_modifier = {
-                        name = catalaunian_trade_covenant
-                    }
-                }
-            }
+            # Accord modifiers are applied directly upon Catalaunian acceptance in me_parisii.6.
             trigger_event = { id = me_parisii.56 }
-        }
-
-        highlight = {
-            scope:province = {
-                has_owner = yes
-                owner = c:SNN
-            }
         }
 
         on_completion = {
@@ -280,7 +248,6 @@ parisii_lutetia_mission = {
             show_as_tooltip = {
                 add_political_influence = 20
                 current_ruler = { add_popularity = 15 }
-                area:veliocassia_area = { add_provincial_claim_effect = yes }
             }
             trigger_event = { id = me_parisii.44 }
         }
@@ -361,7 +328,7 @@ parisii_lutetia_mission = {
     # TASK 3C: Civic Heartland of Lutotetion (Capital Phasing - Stage 3)
     parisii_lutetia_task_3c = {
         icon = "task_political"
-        requires = { parisii_lutetia_task_3b parisii_lutetia_task_5 }
+        requires = { parisii_lutetia_task_3b parisii_lutetia_task_5b parisii_lutetia_task_pillar }
         highlight = { scope:province = { province_id = 2475 } }
         allow = {
             owns = 2475
@@ -564,87 +531,6 @@ parisii_lutetia_mission = {
         }
     }
 
-    # TASK R3: Sekuana Ferry Network (River Infrastructure)
-    parisii_lutetia_task_r3 = {
-        icon = "task_economical"
-        requires = { parisii_lutetia_task_2b parisii_lutetia_task_r1 parisii_lutetia_task_r2 }
-        highlight = {
-            scope:province = {
-                OR = {
-                    province_id = 2475
-                    province_id = 2481
-                    province_id = 2485
-                }
-            }
-        }
-        allow = {
-            owns = 2475
-            owns_or_subject_owns = 2481
-            owns_or_subject_owns = 2485
-            treasury >= 40
-        }
-        on_completion = {
-            show_as_tooltip = {
-                add_country_modifier = { name = sekuana_ferry_network }
-
-                add_political_influence = 15
-                if = {
-                    limit = {
-                        is_tribal = yes
-                        has_law = nomadic_law_tribal
-                    }
-                    change_law = formalized_industry_law_tribal
-                }
-            }
-            trigger_event = { id = me_parisii.24 }
-        }
-    }
-
-    # TASK R4: Floodplain Market Gardens (Rural Branch)
-    parisii_lutetia_task_r4 = {
-        icon = "task_economical"
-        requires = { parisii_lutetia_task_3b }
-        highlight = {
-            scope:province = {
-                OR = {
-                    province_id = 2483
-                    province_id = 2444
-                }
-            }
-        }
-        allow = {
-            owns = 2483
-            treasury >= 25
-            p:2483 = {
-                owner = root
-                has_city_status = no
-                has_building = basic_settlement_infratructure_building
-            }
-        }
-        on_completion = {
-            show_as_tooltip = {
-                p:2483 = {
-                    add_permanent_province_modifier = { name = parisian_market_gardens }
-                }
-                custom_tooltip = parisii_lutetia_task_r4_2444_tt
-
-                add_treasury = 20
-            }
-            if = {
-                limit = { owns = 2444 }
-                p:2444 = {
-                    add_permanent_province_modifier = { name = parisian_market_gardens }
-                }
-            }
-            p:2483 = {
-                add_permanent_province_modifier = { name = parisian_market_gardens }
-            }
-            trigger_event = { id = me_parisii.27 }
-        }
-    }
-
-
-
     # TASK R6: Cheesemakers of the Yonne (Rural Branch)
     parisii_lutetia_task_r6 = {
         icon = "task_economical"
@@ -717,7 +603,7 @@ parisii_lutetia_mission = {
         }
     }
 
-    # TASK 5: Subdue the Old Guard
+    # TASK 5: Confront the Old Guard (Initiates the Traditionalist Crisis)
     parisii_lutetia_task_5 = {
         icon = "task_political"
         requires = { parisii_lutetia_task_4 }
@@ -748,23 +634,74 @@ parisii_lutetia_mission = {
             capital_scope = { province_id = 2475 }
         }
         on_start = {
-            trigger_event = { id = me_parisii.9 }
+            if = {
+                limit = {
+                    NOT = { has_variable = parisii_old_guard_appeased }
+                    NOT = { has_variable = parisii_old_guard_defeated }
+                    NOT = { has_variable = parisii_old_guard_revolt_fired }
+                }
+                trigger_event = { id = me_parisii.9 }
+            }
         }
         on_completion = {
-            show_as_tooltip = {
-                add_stability = 5
-                current_ruler = { add_popularity = 10 }
-                add_political_influence = 15
+            custom_tooltip = subdue_old_guard_task_tt
+        }
+    }
+
+    # TASK 5B: Authority Restored (Syracuse-Style Self-Contained Aftermath)
+    parisii_lutetia_task_5b = {
+        icon = "task_calm"
+        requires = { parisii_lutetia_task_5 }
+        highlight = {
+            scope:province = {
+                has_owner = yes
+                owner = {
+                    has_variable = is_parisii_old_guard_revolt
+                }
             }
-            set_variable = parisii_old_guard_defeated
+        }
+        allow = {
+            custom_tooltip = {
+                text = not_at_war_tt
+                war = no
+            }
+            owns = 2475
+            capital_scope = { province_id = 2475 }
+            custom_tooltip = {
+                text = subdue_old_guard_allow_tt
+                OR = {
+                    has_variable = parisii_old_guard_appeased
+                    has_variable = parisii_old_guard_defeated
+                    AND = {
+                        has_variable = parisii_old_guard_revolt_fired
+                        NOT = {
+                            any_country = {
+                                has_land = yes
+                                has_variable = is_parisii_old_guard_revolt
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        on_completion = {
             if = {
                 limit = { has_variable = parisii_old_guard_revolt_fired }
+                show_as_tooltip = {
+                    add_stability = 10
+                    add_political_influence = 20
+                }
                 trigger_event = { id = me_parisii.20 }
             }
-            if = {
+            else_if = {
                 limit = { has_variable = parisii_old_guard_appeased }
                 add_stability = 5
                 current_ruler = { add_popularity = 10 }
+                add_political_influence = 15
+                parisii_clear_old_guard_discontent_effect = yes
+            }
+            else = {
+                custom_tooltip = pacify_old_guard_pending_tt
             }
         }
     }
@@ -773,49 +710,46 @@ parisii_lutetia_mission = {
     # DOWNRIVER / WEST FLANK (Lower Seine, Estuary & Coast)
     # =========================================================================
 
-    # OPTIONAL TASK B: Caracotinum (Coastal Gateway)
-    parisii_lutetia_task_12 = {
-        icon = "task_political"
+    # TASK R3: Sekuana Ferry Network (River Infrastructure)
+    parisii_lutetia_task_r3 = {
+        icon = "task_economical"
         requires = { parisii_lutetia_task_3 }
-        highlight = { scope:province = { province_id = 2468 } }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 2475
+                    province_id = 2481
+                    province_id = 2485
+                }
+            }
+        }
         allow = {
             owns = 2475
-            owns_or_subject_owns = 2468
-            trigger_if = {
-                limit = { p:2468 = { has_building = fortress_building } }
-                treasury >= 25
-            }
-            trigger_else = {
-                treasury >= 50
-            }
+            owns_or_subject_owns = 2481
+            owns_or_subject_owns = 2485
+            treasury >= 40
         }
         on_completion = {
             show_as_tooltip = {
-                p:2468 = {
-                    add_building_level = fortress_building
-                    add_permanent_province_modifier = { name = parisii_protected_trade_hub }
-                }
-            }
-            if = {
-                limit = {
-                    p:2468.owner = { NOT = { this = root } }
-                }
-                p:2468.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
+                add_country_modifier = { name = sekuana_ferry_network }
+
+                add_political_influence = 15
+                if = {
+                    limit = {
+                        is_tribal = yes
+                        has_law = nomadic_law_tribal
                     }
+                    change_law = formalized_industry_law_tribal
                 }
             }
-            p:2468 = { save_scope_as = fortified_crossing_scope }
-            trigger_event = { id = me_parisii.18 }
+            trigger_event = { id = me_parisii.24 }
         }
     }
 
     # TASK R5: Breadbasket of the Belsa (Downriver Agricultural Focus)
     parisii_lutetia_task_r5 = {
         icon = "task_economical"
-        requires = { parisii_lutetia_task_12 }
+        requires = { parisii_lutetia_task_3 }
         highlight = { scope:province = { province_id = 2473 } }
         allow = {
             owns_or_subject_owns = 2473
@@ -850,7 +784,7 @@ parisii_lutetia_mission = {
     # TASK 12B: Depot of the Eburovices (Inland River Depot at Noviodunon)
     parisii_lutetia_task_south_estuary = {
         icon = "task_diplomatic"
-        requires = { parisii_lutetia_task_3 }
+        requires = { parisii_lutetia_task_r5 }
         highlight = {
             scope:province = {
                 province_id = 2442
@@ -902,7 +836,6 @@ parisii_lutetia_mission = {
         on_completion = {
             show_as_tooltip = {
                 add_treasury = -35
-                area:cenomannia_area = { add_provincial_claim_effect = yes }
                 p:2222 = {
                     add_permanent_province_modifier = {
                         name = lexovian_estuary_haven
@@ -925,10 +858,49 @@ parisii_lutetia_mission = {
         }
     }
 
+    # OPTIONAL TASK B: Caracotinum (Coastal Gateway)
+    parisii_lutetia_task_12 = {
+        icon = "task_political"
+        requires = { parisii_lutetia_task_lexovii }
+        highlight = { scope:province = { province_id = 2468 } }
+        allow = {
+            owns = 2475
+            owns_or_subject_owns = 2468
+            trigger_if = {
+                limit = { p:2468 = { has_building = fortress_building } }
+                treasury >= 25
+            }
+            trigger_else = {
+                treasury >= 50
+            }
+        }
+        on_completion = {
+            show_as_tooltip = {
+                p:2468 = {
+                    add_building_level = fortress_building
+                    add_permanent_province_modifier = { name = parisii_protected_trade_hub }
+                }
+            }
+            if = {
+                limit = {
+                    p:2468.owner = { NOT = { this = root } }
+                }
+                p:2468.owner = {
+                    add_opinion = {
+                        modifier = opinion_overlord_gift
+                        target = root
+                    }
+                }
+            }
+            p:2468 = { save_scope_as = fortified_crossing_scope }
+            trigger_event = { id = me_parisii.18 }
+        }
+    }
+
     # TASK 12E: Timber of the Aulerci (Ancient Oaks & River Craft)
     parisii_lutetia_task_eburovices_timber = {
         icon = "task_economical"
-        requires = { parisii_lutetia_task_south_estuary }
+        requires = { parisii_lutetia_task_lexovii }
         highlight = {
             scope:province = {
                 OR = {
@@ -1022,24 +994,14 @@ parisii_lutetia_mission = {
                         owns_or_subject_owns = 2470
                         p:2470 = {
                             has_city_status = no
-                            OR = {
-                                has_building = basic_settlement_infratructure_building
-                                has_building = latifundia_building
-                                has_building = hill_fort
-                                has_building = local_forum_building
-                            }
+                            has_building = basic_settlement_infratructure_building
                         }
                     }
                     AND = {
                         owns_or_subject_owns = 2471
                         p:2471 = {
                             has_city_status = no
-                            OR = {
-                                has_building = basic_settlement_infratructure_building
-                                has_building = latifundia_building
-                                has_building = hill_fort
-                                has_building = local_forum_building
-                            }
+                            has_building = basic_settlement_infratructure_building
                         }
                     }
                 }
@@ -1121,7 +1083,7 @@ parisii_lutetia_mission = {
     # TASK 12G: Sanctuary of Gisacon (Elite Assembly of the Eburovices)
     parisii_lutetia_task_gisacon = {
         icon = "task_religion"
-        requires = { parisii_lutetia_task_south_estuary }
+        requires = { parisii_lutetia_task_eburovices_timber }
         highlight = {
             scope:province = {
                 province_id = 2442
@@ -1129,22 +1091,41 @@ parisii_lutetia_mission = {
         }
         allow = {
             owns_or_subject_owns = 2442
-            treasury >= 40
-            political_influence >= 20
+            trigger_if = {
+                limit = { p:2442 = { has_city_status = no } }
+                treasury >= 150
+            }
+            trigger_if = {
+                limit = { is_tribal = yes }
+                custom_tooltip = {
+                    text = not_nomadic_lifestyle_tt
+                    NOT = { has_law = nomadic_law_tribal }
+                }
+            }
+            trigger_if = {
+                limit = { p:2442 = { has_city_status = yes } }
+                treasury >= 40
+                political_influence >= 20
+            }
         }
         on_completion = {
             show_as_tooltip = {
-                add_treasury = -40
-                add_political_influence = -20
-                p:2442 = {
-                    add_permanent_province_modifier = {
-                        name = gisacon_sacred_assembly
+                if = {
+                    limit = { p:2442 = { has_city_status = yes } }
+                    add_1_free_province_investments = yes
+                    p:2442 = {
+                        add_permanent_province_modifier = {
+                            name = gisacon_sacred_assembly
+                        }
+                        create_state_pop = freemen
+                    }
+                    add_country_modifier = {
+                        name = gisacon_divine_patronage
                     }
                 }
-                add_country_modifier = {
-                    name = gisacon_divine_patronage
+                else = {
+                    p:2442 = { set_city_status = city }
                 }
-                current_ruler = { add_popularity = 15 }
             }
             if = {
                 limit = {
@@ -1164,7 +1145,7 @@ parisii_lutetia_mission = {
     # TASK 12D: Master of the Estuary (Naval Presence and Albion Trade)
     parisii_lutetia_task_estuary_fleet = {
         icon = "task_expansion"
-        requires = { parisii_lutetia_task_12 parisii_lutetia_task_lexovii }
+        requires = { parisii_lutetia_task_12 }
         highlight = {
             scope:province = {
                 OR = {
@@ -1224,10 +1205,12 @@ parisii_lutetia_mission = {
                     add_permanent_province_modifier = { name = parisii_protected_trade_hub }
                 }
                 area:senonia_area = { add_provincial_claim_effect = yes }
-                area:haeduia_area = { add_provincial_claim_effect = yes }
+                area:lingonia_area = { add_provincial_claim_effect = yes }
             }
-            p:2448.state = {
-                set_state_capital = p:2448
+            hidden_effect = {
+                p:2448.state = {
+                    set_state_capital = p:2448
+                }
             }
             p:2448 = { save_scope_as = fortified_crossing_scope }
             trigger_event = { id = me_parisii.18 }
@@ -1255,9 +1238,9 @@ parisii_lutetia_mission = {
                     NOT = { has_law = nomadic_law_tribal }
                 }
             }
-            p:2448 = {
-                trigger_if = {
-                    limit = { has_city_status = yes }
+            trigger_if = {
+                limit = { p:2448 = { has_city_status = yes } }
+                p:2448 = {
                     has_building = military_building
                     has_building = forum_building
                 }
@@ -1270,21 +1253,68 @@ parisii_lutetia_mission = {
                     add_1_free_province_investments = yes
                     p:2448 = {
                         set_trade_goods = cloth
-                        add_province_modifier = {
+                        add_permanent_province_modifier = {
                             name = agedincum_martial_oppidum
-                            duration = -1
                         }
                         create_state_pop = freemen
                     }
                 }
                 else = {
-                    custom_tooltip = agedincum_city_founding_preview_tt
+                    p:2448 = {
+                        set_city_status = city
+                    }
                 }
             }
-            p:2448.state = {
-                set_state_capital = p:2448
+            hidden_effect = {
+                p:2448.state = {
+                    set_state_capital = p:2448
+                }
             }
             trigger_event = { id = me_parisii.34 }
+        }
+    }
+
+    # TASK 11C: Senonian Cavalcade (Yonne Pastures & Cavalry Depot)
+    parisii_lutetia_task_agedincum_horses = {
+        icon = "task_battle"
+        requires = { parisii_lutetia_task_agedincum_city }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 2448
+                    province_id = 2488
+                }
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 2448
+            owns_or_subject_owns = 2488
+            p:2448 = {
+                has_city_status = yes
+                is_importing_trade_good = horses
+            }
+        }
+        on_completion = {
+            show_as_tooltip = {
+                p:2488 = {
+                    if = {
+                        limit = { has_province_modifier = gallic_cheesemakers }
+                        remove_province_modifier = gallic_cheesemakers
+                    }
+                    set_trade_goods = horses
+                    add_permanent_province_modifier = {
+                        name = agedincum_cavalry_depot
+                    }
+                    create_state_pop = freemen
+                }
+                add_country_modifier = {
+                    name = sennonian_cavalry_levies
+                }
+                p:2448 = {
+                    create_state_pop = freemen
+                }
+            }
+            trigger_event = { id = me_parisii.39 }
         }
     }
 
@@ -1386,10 +1416,12 @@ parisii_lutetia_mission = {
                 if = {
                     limit = { p:2450 = { has_city_status = yes } }
                     add_1_free_province_investments = yes
+                    add_country_modifier = {
+                        name = marne_chariot_contingent
+                    }
                     p:2450 = {
-                        add_province_modifier = {
+                        add_permanent_province_modifier = {
                             name = durocatalaunum_marne_depot
-                            duration = -1
                         }
                         create_state_pop = freemen
                     }
@@ -1408,6 +1440,7 @@ parisii_lutetia_mission = {
         requires = { parisii_lutetia_task_estuary_fleet parisii_lutetia_task_7 }
         highlight = {
             scope:province = {
+                NOT = { root = { owns_or_subject_owns = scope:province } }
                 OR = {
                     province_id = 2475 # Lutetia
                     province_id = 2481 # Melodunon
@@ -1442,7 +1475,7 @@ parisii_lutetia_mission = {
                     has_completed_mission_task = parisii_lutetia_task_r1
                     has_completed_mission_task = parisii_lutetia_task_r2
                     has_completed_mission_task = parisii_lutetia_task_woad_mills
-                    has_completed_mission_task = parisii_lutetia_task_r4
+                    has_completed_mission_task = parisii_lutetia_task_r3
                     has_completed_mission_task = parisii_lutetia_task_r5
                     has_completed_mission_task = parisii_lutetia_task_r6
                     has_completed_mission_task = parisii_lutetia_task_r7
@@ -1477,6 +1510,56 @@ parisii_lutetia_mission = {
                 remove_country_modifier = seine_tolls_concession
             }
             trigger_event = { id = me_parisii.19 }
+        }
+    }
+
+    # TASK R4: River Market Gardens (Vegetable Cultivation)
+    parisii_lutetia_task_r4 = {
+        icon = "task_economical"
+        requires = { parisii_lutetia_task_3c }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 2483 # Cala
+                    province_id = 2444 # Catalacus
+                    province_id = 2482 # Bria
+                    province_id = 2447 # Iatinon
+                }
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 2483
+            treasury >= 30
+            p:2483 = {
+                has_city_status = no
+                has_building = basic_settlement_infratructure_building
+            }
+        }
+        on_completion = {
+            show_as_tooltip = {
+                p:2483 = {
+                    add_permanent_province_modifier = { name = parisian_market_gardens }
+                }
+                custom_tooltip = parisii_lutetia_task_r4_expansion_tt
+                add_treasury = 30
+            }
+            if = {
+                limit = { owns_or_subject_owns = 2483 }
+                p:2483 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
+            }
+            if = {
+                limit = { owns_or_subject_owns = 2444 }
+                p:2444 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
+            }
+            if = {
+                limit = { owns_or_subject_owns = 2482 }
+                p:2482 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
+            }
+            if = {
+                limit = { owns_or_subject_owns = 2447 }
+                p:2447 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
+            }
+            trigger_event = { id = me_parisii.27 }
         }
     }
 
@@ -1515,7 +1598,7 @@ parisii_lutetia_mission = {
     # TASK: Archives of the Nautae (Pre-Confederation Intellectual & Civic Center)
     parisii_lutetia_task_archives = {
         icon = "task_political"
-        requires = { parisii_lutetia_task_3c parisii_lutetia_task_pillar }
+        requires = { parisii_lutetia_task_3c }
         highlight = { scope:province = { province_id = 2475 } }
         allow = {
             owns = 2475
@@ -1536,7 +1619,7 @@ parisii_lutetia_mission = {
                 add_innovation = 1
                 add_1_free_province_investments = yes
                 p:2475 = {
-                    add_province_modifier = { name = lutetia_archives_and_scholars duration = -1 }
+                    add_permanent_province_modifier = { name = lutetia_archives_and_scholars }
                     create_state_pop = citizen
                     create_state_pop = citizen
                 }
@@ -1632,6 +1715,48 @@ parisii_lutetia_mission = {
         }
     }
 
+    # TASK 7C: Vineyards of Vidubion (Burgundy Viticulture Estate)
+    parisii_lutetia_task_burgundy_vines = {
+        icon = "task_economical"
+        requires = { parisii_lutetia_task_massalia_wine }
+        highlight = {
+            scope:province = {
+                province_id = 2435
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 2435
+            treasury >= 30
+            p:2435 = {
+                has_city_status = no
+                has_building = latifundia_building
+            }
+        }
+        on_completion = {
+            show_as_tooltip = {
+                p:2435 = {
+                    add_permanent_province_modifier = {
+                        name = cote_dor_vineyards
+                    }
+                    create_state_pop = slaves
+                }
+                current_ruler.family = { add_prestige = 10 }
+            }
+            if = {
+                limit = {
+                    p:2435.owner = { NOT = { this = root } }
+                }
+                p:2435.owner = {
+                    add_opinion = {
+                        modifier = opinion_overlord_gift
+                        target = root
+                    }
+                }
+            }
+            trigger_event = { id = me_parisii.38 }
+        }
+    }
+
 
 
     # TASK 8: Summons to the Belgoi (Northern Frontier Diplomacy)
@@ -1641,11 +1766,24 @@ parisii_lutetia_mission = {
         duration = 30
         highlight = {
             scope:province = {
+                NOT = { root = { owns_or_subject_owns = scope:province } }
                 has_owner = yes
                 OR = {
                     owner = c:SSS
                     owner = c:VCL
                     owner = c:RMI
+                    owner = c:BLV
+                    owner = c:CLT
+                    AND = {
+                        owner = c:MRN
+                        root = {
+                            OR = {
+                                has_variable = morinia_summons_sent
+                                c:VCL = { is_subject_of = root }
+                                owns_or_subject_owns = 2443
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1667,16 +1805,37 @@ parisii_lutetia_mission = {
                 NOT = { has_variable = belgoi_summons_dispatched }
                 AND = {
                     OR = {
-                        NOT = { exists = c:SSS }
+                        c:SSS = { has_land = no }
                         c:SSS = { is_subject_of = root }
                     }
                     OR = {
-                        NOT = { exists = c:VCL }
+                        c:VCL = { has_land = no }
                         c:VCL = { is_subject_of = root }
                     }
                     OR = {
-                        NOT = { exists = c:RMI }
+                        c:RMI = { has_land = no }
                         c:RMI = { is_subject_of = root }
+                    }
+                    OR = {
+                        c:BLV = { has_land = no }
+                        c:BLV = { is_subject_of = root }
+                    }
+                    OR = {
+                        c:CLT = { has_land = no }
+                        c:CLT = { is_subject_of = root }
+                    }
+                    trigger_if = {
+                        limit = {
+                            OR = {
+                                has_variable = morinia_summons_sent
+                                c:VCL = { is_subject_of = root }
+                                owns_or_subject_owns = 2443
+                            }
+                        }
+                        OR = {
+                            c:MRN = { has_land = no }
+                            c:MRN = { is_subject_of = root }
+                        }
                     }
                 }
             }
@@ -1692,16 +1851,14 @@ parisii_lutetia_mission = {
             remove_variable = belgoi_summons_dispatched
             show_as_tooltip = {
                 current_ruler = { add_popularity = 10 }
-                area:veliocassia_area = { add_provincial_claim_effect = yes }
-                area:suaeuconia_area = { add_provincial_claim_effect = yes }
-                area:remia_area = { add_provincial_claim_effect = yes }
+                area:bellovacia_area = { add_provincial_claim_effect = yes }
             }
             if = {
                 limit = { has_variable = at_least_one_belgoi_defied }
                 trigger_event = { id = me_parisii.53 }
             }
             else = {
-                trigger_event = { id = me_parisii.53_triumph }
+                trigger_event = { id = me_parisii.70 }
             }
         }
     }
@@ -1712,10 +1869,18 @@ parisii_lutetia_mission = {
         requires = { parisii_lutetia_task_8 }
         highlight = {
             scope:province = {
+                NOT = { root = { owns_or_subject_owns = scope:province } }
+                has_owner = yes
                 OR = {
-                    is_in_area = suaeuconia_area
-                    is_in_area = remia_area
-                    is_in_area = veliocassia_area
+                    owner = c:SSS
+                    owner = c:VCL
+                    owner = c:RMI
+                    owner = c:BLV
+                    owner = c:CLT
+                    AND = {
+                        owner = c:MRN
+                        root = { has_variable = morinia_summons_sent }
+                    }
                 }
             }
         }
@@ -1727,20 +1892,41 @@ parisii_lutetia_mission = {
             custom_tooltip = {
                 text = northern_marches_pacified_tt
                 OR = {
-                    NOT = { exists = c:SSS }
+                    c:SSS = { has_land = no }
                     c:SSS = { is_subject_of = root }
                 }
                 OR = {
-                    NOT = { exists = c:VCL }
+                    c:VCL = { has_land = no }
                     c:VCL = { is_subject_of = root }
                 }
                 OR = {
-                    NOT = { exists = c:RMI }
+                    c:RMI = { has_land = no }
                     c:RMI = { is_subject_of = root }
+                }
+                OR = {
+                    c:BLV = { has_land = no }
+                    c:BLV = { is_subject_of = root }
+                }
+                OR = {
+                    c:CLT = { has_land = no }
+                    c:CLT = { is_subject_of = root }
+                }
+                trigger_if = {
+                    limit = {
+                        has_variable = morinia_summons_sent
+                    }
+                    OR = {
+                        c:MRN = { has_land = no }
+                        c:MRN = { is_subject_of = root }
+                    }
                 }
             }
         }
         on_completion = {
+            if = {
+                limit = { has_variable = morinia_summons_sent }
+                remove_variable = morinia_summons_sent
+            }
             show_as_tooltip = {
                 add_political_influence = 15
                 current_ruler = { add_popularity = 10 }
@@ -1755,30 +1941,17 @@ parisii_lutetia_mission = {
     # FINALE: The Seine Confederation
     parisii_lutetia_task_9 = {
         icon = "task_atlas"
-        requires = { parisii_lutetia_task_6 parisii_lutetia_task_archives }
+        requires = { parisii_lutetia_task_6 parisii_lutetia_task_archives parisii_lutetia_task_melun_city parisii_lutetia_task_agedincum_city parisii_lutetia_task_catalaunum_city parisii_lutetia_task_gisacon }
         final = yes
         highlight = {
             scope:province = {
-                OR = {
-                    province_id = 2475
-                    province_id = 2442
-                    province_id = 2222
-                }
+                province_id = 2475
             }
         }
         allow = {
             custom_tooltip = {
                 text = "lutetia_confederation_req_tt"
                 owns = 2475
-            }
-            custom_tooltip = {
-                text = "south_seine_estuary_req_tt"
-                owns_or_subject_owns = 2442
-                owns_or_subject_owns = 2222
-            }
-            custom_tooltip = {
-                text = "seine_forts_req_tt" 
-                var:seine_forts_built >= 1
             }
             custom_tooltip = {
                 text = "subdue_old_guard_tt" 
@@ -1799,11 +1972,10 @@ parisii_lutetia_mission = {
             }
             custom_tooltip = {
                 text = "satellite_oppidum_charter_req_tt"
-                OR = {
-                    has_completed_mission_task = parisii_lutetia_task_melun_city
-                    has_completed_mission_task = parisii_lutetia_task_agedincum_city
-                    has_completed_mission_task = parisii_lutetia_task_catalaunum_city
-                }
+                has_completed_mission_task = parisii_lutetia_task_melun_city
+                has_completed_mission_task = parisii_lutetia_task_agedincum_city
+                has_completed_mission_task = parisii_lutetia_task_catalaunum_city
+                has_completed_mission_task = parisii_lutetia_task_gisacon
             }
             trigger_if = {
                 limit = { is_tribal = yes }
@@ -1823,7 +1995,7 @@ parisii_lutetia_mission = {
                     }
                     NOT = {
                         any_character = {
-                            has_office = yes
+                            has_any_office = yes
                             loyalty < 60
                         }
                     }

@@ -1,4 +1,4 @@
-﻿# Scripted effects for tribal duel pre-duel injury tracking and state cleanup.
+# Scripted effects for tribal duel pre-duel injury tracking and state cleanup.
 
 # Character scope: record pre-existing duel-inflictable injuries so they never count toward duel scoring.
 tribal_duel_snapshot_char_injuries_effect = {
@@ -89,6 +89,7 @@ tribal_duel_cleanup_effect = {
 					remove_variable = i_want_to_fight
 				}
 				tribal_duel_clear_char_injuries_effect = yes
+				update_character = yes
 			}
 		}
 	}
@@ -101,6 +102,7 @@ tribal_duel_cleanup_effect = {
 			hidden_effect = {
 				remove_trait = gladiator
 				tribal_duel_clear_char_injuries_effect = yes
+				update_character = yes
 			}
 		}
 	}
@@ -119,5 +121,57 @@ tribal_duel_cleanup_effect = {
 	if = {
 		limit = { has_variable = duel_target_surrender_final }
 		remove_variable = duel_target_surrender_final
+	}
+	hidden_effect = {
+		recalc_succession = yes
+	}
+}
+
+# Character scope: strip all loyal veterans and any raised loyal cohorts after duel defeat/surrender,
+# then refresh character modifiers and employer succession scores immediately.
+tribal_duel_strip_loser_backing_effect = {
+	if = {
+		limit = { num_loyal_veterans > 0 }
+		custom_tooltip = tribal_duel_lose_all_veterans_tt
+		hidden_effect = {
+			while = {
+				limit = { num_loyal_veterans > 0 }
+				add_loyal_veterans = -1
+			}
+		}
+	}
+	if = {
+		limit = {
+			employer = {
+				any_country_sub_unit = {
+					personal_loyalty = prev.prev
+				}
+			}
+		}
+		custom_tooltip = tribal_duel_lose_all_loyal_cohorts_tt
+		hidden_effect = {
+			save_temporary_scope_as = tribal_duel_loser
+			employer = {
+				while = {
+					limit = {
+						any_country_sub_unit = {
+							personal_loyalty = scope:tribal_duel_loser
+						}
+					}
+					random_country_sub_unit = {
+						limit = {
+							personal_loyalty = scope:tribal_duel_loser
+						}
+						remove_subunit_loyalty = yes
+					}
+				}
+			}
+		}
+	}
+	hidden_effect = {
+		update_character = yes
+		employer = {
+			recalc_succession = yes
+		}
 	}
 }

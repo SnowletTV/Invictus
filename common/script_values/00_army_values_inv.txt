@@ -1,4 +1,4 @@
-﻿# Popularity
+# Popularity
 migratory_settle_tooltip_svalue = {
 	value = num_of_migrants
 	if = {
@@ -412,209 +412,124 @@ tribal_duel_target_health_svalue = {
 	}
 }
 tribal_duel_winner_svalue = {
-	value = scope:fighter_of_duel.martial #Start with the fighters martial
+	value = 11 # Base target number (DC) on 1-20 d20 roll (11+ = 50/50 odds)
+	if = {
+		limit = {
+			exists = scope:fighter_of_duel
+			exists = scope:target
+		}
+		subtract = scope:fighter_of_duel.martial
+		add = scope:target.martial
+		# Fighter injuries raise DC (reduce win odds)
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = brain_damaged } }
+			add = 4
+		}
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = paralysis } }
+			add = 4
+		}
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = blind } }
+			add = 3
+		}
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = maimed } }
+			add = 2
+		}
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = one_eyed } }
+			add = 1
+		}
+		if = {
+			limit = { scope:fighter_of_duel = { has_trait = wounded } }
+			add = 1
+		}
+		# Target injuries lower DC (increase fighter win odds)
+		if = {
+			limit = { scope:target = { has_trait = brain_damaged } }
+			subtract = 4
+		}
+		if = {
+			limit = { scope:target = { has_trait = paralysis } }
+			subtract = 4
+		}
+		if = {
+			limit = { scope:target = { has_trait = blind } }
+			subtract = 3
+		}
+		if = {
+			limit = { scope:target = { has_trait = maimed } }
+			subtract = 2
+		}
+		if = {
+			limit = { scope:target = { has_trait = one_eyed } }
+			subtract = 1
+		}
+		if = {
+			limit = { scope:target = { has_trait = wounded } }
+			subtract = 1
+		}
+	}
 	if = {
 		limit = { has_variable = duel_rounds_count }
-		#Factor in the choice of weapon and each weapon's effectiveness against each other
-		##If weapon is the same only determine winner by each fighters martial
+		# Deterministic weapon matchups (no integer_range allowed in trigger-evaluated script_values)
 		if = {
 			limit = { has_variable = random_effects_1 } 	#Opponent chooses axe
 			if = {
 				limit = { has_variable = spear_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -2
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = sword_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -3
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = horse_combat }
-				add = {
-					integer_range = {
-						max = 2
-						min = -3
-					}
-				}
+				subtract = 1
 			}
 			else_if = {
 				limit = { has_variable = hands_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -5
-					}
-				}
+				add = 2
 			}
 		}
 		else_if = {
 			limit = { has_variable = random_effects_2 } 	#Opponent chooses spear
 			if = {
 				limit = { has_variable = axe_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -2
-					}
-				}
+				subtract = 1
 			}
 			else_if = {
 				limit = { has_variable = sword_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -2
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = horse_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -2
-					}
-				}
+				add = 1
 			}
 			else_if = {
 				limit = { has_variable = hands_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -5
-					}
-				}
+				add = 2
 			}
 		}
 		else_if = {
 			limit = { has_variable = random_effects_3 }	#Opponent chooses sword
-			if = { 
-				limit = { has_variable = axe_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -3
-					}
-				}
-			}
-			else_if = {
+			if = {
 				limit = { has_variable = spear_combat }
-				add = {
-					integer_range = {
-						max = 2
-						min = -1
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = horse_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -3
-					}
-				}
+				subtract = 1
 			}
 			else_if = {
 				limit = { has_variable = hands_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -5
-					}
-				}
+				add = 2
 			}
 		}
-		else_if = {
-			limit = { has_variable = random_effects_4 }	#Opponent chooses horseback
-			if = { 
-				limit = { has_variable = axe_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -2
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = spear_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -3
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = sword_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = 1
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = hands_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -5
-					}
-				}
-			}
-		}
+		# Opponent chooses horseback (random_effects_4): both fight on horseback (tribal_duel.3.c blocks other weapons; +0 net DC)
 		else_if = {
 			limit = { has_variable = random_effects_5 }	#Opponent chooses hands...what an idiot
-			if = { 
+			if = {
 				limit = { has_variable = axe_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = -2
-					}
-				}
+				subtract = 2
 			}
 			else_if = {
 				limit = { has_variable = spear_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -3
-					}
-				}
+				subtract = 2
 			}
 			else_if = {
 				limit = { has_variable = sword_combat }
-				add = {
-					integer_range = {
-						max = 3
-						min = 1
-					}
-				}
-			}
-			else_if = {
-				limit = { has_variable = hands_combat }
-				add = {
-					integer_range = {
-						max = 1
-						min = -5
-					}
-				}
+				subtract = 2
 			}
 		}
 	}
 	max = 20
-	min = 1
+	min = 2
 }
 
 #Used in country switch

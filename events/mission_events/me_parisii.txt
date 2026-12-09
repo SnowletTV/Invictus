@@ -1075,6 +1075,7 @@ me_parisii.9 = {
             }
             triggered_desc = {
                 trigger = {
+                    exists = scope:traditionalist_spokesperson
                     scope:traditionalist_spokesperson = {
                         is_clan_chief = yes
                     }
@@ -1083,6 +1084,7 @@ me_parisii.9 = {
             }
             triggered_desc = {
                 trigger = {
+                    exists = scope:traditionalist_spokesperson
                     scope:traditionalist_spokesperson = {
                         has_variable = is_generated_hero
                     }
@@ -1221,7 +1223,13 @@ me_parisii.10 = {
     
     immediate = {
         # Restore character scope from country variable across delayed border
-        var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        if = {
+            limit = {
+                has_variable = traditionalist_spokesperson_var
+                var:traditionalist_spokesperson_var = { is_alive = yes }
+            }
+            var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        }
     }
     
     # Option A: Full Buyout (Intentionally punishing, 5% failure risk)
@@ -1437,7 +1445,14 @@ me_parisii.51 = {
     
     immediate = {
         # Restore character scope from country variable across delayed border
-        var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        if = {
+            limit = {
+                has_variable = traditionalist_spokesperson_var
+                var:traditionalist_spokesperson_var = { is_alive = yes }
+            }
+            var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        }
+        if = { limit = { has_variable = traditionalist_spokesperson_var } remove_variable = traditionalist_spokesperson_var }
         if = { limit = { has_variable = CTL_bolster_OldGuard } remove_variable = CTL_bolster_OldGuard }
         if = { limit = { has_variable = SNN_bolster_OldGuard } remove_variable = SNN_bolster_OldGuard }
         parisii_clear_old_guard_discontent_effect = yes
@@ -1467,7 +1482,6 @@ me_parisii.11 = {
                 owns = 2448
                 p:2448 = {
                     has_city_status = no
-                    total_population < 10
                     fort_level < 1
                 }
             }
@@ -1478,7 +1492,6 @@ me_parisii.11 = {
                 limit = {
                     NOT = { province_id = 2475 }
                     has_city_status = no
-                    total_population < 10
                     fort_level < 1
                     OR = {
                         is_in_area = senonia_area
@@ -1486,6 +1499,7 @@ me_parisii.11 = {
                         province_id = 2490
                         province_id = 2487
                         province_id = 2489
+                        province_id = 2491
                     }
                 }
                 save_scope_as = rebel_capital
@@ -1497,12 +1511,26 @@ me_parisii.11 = {
                 limit = {
                     NOT = { province_id = 2475 }
                     has_city_status = no
+                    fort_level < 1
+                    is_in_area = parisia_area
+                }
+                save_scope_as = rebel_capital
+            }
+        }
+        if = {
+            limit = { NOT = { exists = scope:rebel_capital } }
+            random_owned_province = {
+                limit = {
+                    NOT = { province_id = 2475 }
+                    has_city_status = no
                     OR = {
+                        is_in_area = parisia_area
                         is_in_area = senonia_area
                         province_id = 2486
                         province_id = 2490
                         province_id = 2487
                         province_id = 2489
+                        province_id = 2491
                     }
                 }
                 save_scope_as = rebel_capital
@@ -1521,7 +1549,13 @@ me_parisii.11 = {
             limit = { NOT = { exists = scope:rebel_capital } }
             p:2475 = { save_scope_as = rebel_capital }
         }
-        var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        if = {
+            limit = {
+                has_variable = traditionalist_spokesperson_var
+                var:traditionalist_spokesperson_var = { is_alive = yes }
+            }
+            var:traditionalist_spokesperson_var = { save_scope_as = traditionalist_spokesperson }
+        }
     }
 
     option = {
@@ -1579,8 +1613,24 @@ me_parisii.11 = {
                 }
             }
 
-            scope:rebel_capital = {
-                set_owned_by = scope:old_guard_revolt_scope
+            if = {
+                limit = {
+                    exists = scope:traditionalist_spokesperson
+                    scope:traditionalist_spokesperson = {
+                        is_alive = yes
+                        is_ruler = no
+                    }
+                }
+                scope:traditionalist_spokesperson = {
+                    remove_all_positions = yes
+                    move_country = scope:old_guard_revolt_scope
+                    remove_character_modifier = foreign_citizen
+                    set_home_country = scope:old_guard_revolt_scope
+                }
+                scope:old_guard_revolt_scope = {
+                    create_family = scope:traditionalist_spokesperson
+                    set_as_ruler = scope:traditionalist_spokesperson
+                }
             }
 
             scope:old_guard_revolt_scope = {
@@ -1588,10 +1638,6 @@ me_parisii.11 = {
                 set_variable = is_parisii_old_guard_revolt
                 add_treasury = 75
                 add_manpower = 5
-                create_unit = {
-                    leader = scope:traditionalist_spokesperson
-                    location = scope:rebel_capital
-                }
             }
 
             if = {
@@ -1615,7 +1661,6 @@ me_parisii.11 = {
                     limit = {
                         has_city_status = no
                         NOT = { province_id = 2475 }
-                        total_population < 10
                         fort_level < 1
                         is_in_area = suaeuconia_area
                     }
@@ -1633,7 +1678,6 @@ me_parisii.11 = {
                     limit = {
                         has_city_status = no
                         NOT = { province_id = 2475 }
-                        total_population < 10
                         fort_level < 1
                         is_in_area = lingonia_area
                     }
@@ -1641,33 +1685,125 @@ me_parisii.11 = {
                 }
             }
 
-            # Dynamic secession of undeveloped upstream hinterlands
-            # Blocked by: City status, fortresses, or population cap (<10 baseline, <13 at high Old Guard discontent)
+            # Proximity-tiered secession of unfortified rural settlements:
+            # 1) Inner Parisia Hub around Lutotetion (2444, 2472-2474, 2476-2477, 2481, 2483):
+            #    Benefits from river centralization — spared if conciliatory, low risk even when discontented.
+            if = {
+                limit = {
+                    NOT = {
+                        AND = {
+                            has_variable = old_guard_discontent
+                            var:old_guard_discontent <= 1
+                        }
+                    }
+                }
+                every_owned_province = {
+                    limit = {
+                        has_city_status = no
+                        fort_level < 1
+                        OR = {
+                            province_id = 2444
+                            province_id = 2472
+                            province_id = 2473
+                            province_id = 2474
+                            province_id = 2476
+                            province_id = 2477
+                            province_id = 2481
+                            province_id = 2483
+                        }
+                    }
+                    if = {
+                        limit = {
+                            root = {
+                                has_variable = old_guard_discontent
+                                var:old_guard_discontent >= 6
+                            }
+                        }
+                        random = { chance = 40 set_owned_by = scope:old_guard_revolt_scope }
+                    }
+                    else = {
+                        random = { chance = 20 set_owned_by = scope:old_guard_revolt_scope }
+                    }
+                }
+            }
+
+            # 2) Outer Parisia & Middle Tributaries (2447, 2482, 2484, 2485, and Marne tiles 2486-2491):
+            every_owned_province = {
+                limit = {
+                    has_city_status = no
+                    fort_level < 1
+                    OR = {
+                        province_id = 2447
+                        province_id = 2482
+                        province_id = 2484
+                        province_id = 2485
+                        province_id = 2486
+                        province_id = 2487
+                        province_id = 2489
+                        province_id = 2490
+                        province_id = 2491
+                    }
+                }
+                if = {
+                    limit = {
+                        root = {
+                            has_variable = old_guard_discontent
+                            var:old_guard_discontent <= 1
+                        }
+                    }
+                    if = {
+                        limit = { total_population < 12 }
+                        random = { chance = 25 set_owned_by = scope:old_guard_revolt_scope }
+                    }
+                }
+                else_if = {
+                    limit = {
+                        root = {
+                            has_variable = old_guard_discontent
+                            var:old_guard_discontent >= 6
+                        }
+                    }
+                    random = { chance = 85 set_owned_by = scope:old_guard_revolt_scope }
+                }
+                else = {
+                    random = { chance = 60 set_owned_by = scope:old_guard_revolt_scope }
+                }
+            }
+
+            # 3) Upstream Senonia & Outer Hinterlands (furthest from Lutotetion, highest revolt inclination):
             every_owned_province = {
                 limit = {
                     has_city_status = no
                     NOT = { province_id = 2475 }
                     fort_level < 1
-                    OR = {
-                        total_population < 10
-                        AND = {
-                            root = {
-                                has_variable = old_guard_discontent
-                                var:old_guard_discontent >= 6
-                            }
-                            total_population < 13
+                    is_in_area = senonia_area
+                }
+                if = {
+                    limit = {
+                        root = {
+                            has_variable = old_guard_discontent
+                            var:old_guard_discontent <= 1
                         }
                     }
-                    OR = {
-                        is_in_area = senonia_area
-                        province_id = 2486
-                        province_id = 2490
-                        province_id = 2487
-                        province_id = 2489
+                    if = {
+                        limit = { total_population < 12 }
+                        random = { chance = 50 set_owned_by = scope:old_guard_revolt_scope }
                     }
                 }
-                set_owned_by = scope:old_guard_revolt_scope
+                else_if = {
+                    limit = {
+                        root = {
+                            has_variable = old_guard_discontent
+                            var:old_guard_discontent >= 6
+                        }
+                    }
+                    set_owned_by = scope:old_guard_revolt_scope
+                }
+                else = {
+                    random = { chance = 80 set_owned_by = scope:old_guard_revolt_scope }
+                }
             }
+
             if = {
                 limit = {
                     NOT = {
@@ -1681,18 +1817,27 @@ me_parisii.11 = {
                     limit = {
                         has_city_status = no
                         NOT = { province_id = 2475 }
-                        total_population < 10
                         fort_level < 1
                         OR = {
+                            is_in_area = suaeuconia_area
+                            is_in_area = lingonia_area
                             is_in_area = bituriga_orientalis_area
                             is_in_area = bituriga_occidentalis_area
                             is_in_area = celtica_orientalis_area
                             is_in_area = treveria_area
                         }
                     }
-                    random = {
-                        chance = 60
-                        set_owned_by = scope:old_guard_revolt_scope
+                    if = {
+                        limit = {
+                            root = {
+                                has_variable = old_guard_discontent
+                                var:old_guard_discontent >= 6
+                            }
+                        }
+                        random = { chance = 85 set_owned_by = scope:old_guard_revolt_scope }
+                    }
+                    else = {
+                        random = { chance = 65 set_owned_by = scope:old_guard_revolt_scope }
                     }
                 }
             }
@@ -1710,6 +1855,7 @@ me_parisii.11 = {
             province = scope:rebel_capital
             target = scope:old_guard_revolt_scope
         }
+        if = { limit = { has_variable = traditionalist_spokesperson_var } remove_variable = traditionalist_spokesperson_var }
         if = { limit = { has_variable = CTL_bolster_OldGuard } remove_variable = CTL_bolster_OldGuard }
         if = { limit = { has_variable = SNN_bolster_OldGuard } remove_variable = SNN_bolster_OldGuard }
     }
@@ -2082,6 +2228,8 @@ me_parisii.15 = {
             create_state_pop = freemen
         }
         p:2440.state = { set_state_capital = p:2440 }
+        area:celtica_orientalis_area = { add_provincial_claim_effect = yes }
+        area:sequania_area = { add_provincial_claim_effect = yes }
     }
 }
 
@@ -3012,9 +3160,8 @@ me_parisii.18 = {
             add_treasury = -50
         }
 
-        # 2. Province-Level Effects (Scoped down cleanly exactly once)
+        # 2. Province-Level Effects (parisii_protected_trade_hub includes +1 building slot so cities don't overwrite an existing building)
         scope:fortified_crossing_scope = {
-            # Apply local trade hub modifiers
             add_permanent_province_modifier = { name = parisii_protected_trade_hub }
             state = {
                 add_state_modifier = {
@@ -3024,18 +3171,58 @@ me_parisii.18 = {
                 }
             }
 
-            # Safe port/building expansion safeguard for settlements
+            # Apply Option B growth/migration boost if already a City
             if = {
-                limit = {
-                    free_building_slots < 1
-                }
-                add_province_modifier = { name = parisii_crossing_expansion_effort duration = 7200 }
+                limit = { has_city_status = yes }
+                add_province_modifier = { name = parisii_crossing_expansion_effort duration = 3650 }
             }
 
             # Build the fortress if it's not already constructed
             if = {
                 limit = {
-                    free_building_slots >= 1
+                    NOT = { has_building = fortress_building }
+                }
+                # Replace any pre-existing rural settlement building up front and refund its cost
+                if = {
+                    limit = {
+                        has_city_status = no
+                        free_building_slots < 1
+                    }
+                    if = {
+                        limit = { num_of_hill_fort > 0 }
+                        remove_building_level = hill_fort
+                        owner = { add_treasury = 80 }
+                    }
+                    else_if = {
+                        limit = { num_of_basic_settlement_infratructure_building > 0 }
+                        remove_building_level = basic_settlement_infratructure_building
+                        owner = { add_treasury = 160 }
+                    }
+                    else_if = {
+                        limit = { num_of_slave_mine_building > 0 }
+                        remove_building_level = slave_mine_building
+                        owner = { add_treasury = 160 }
+                    }
+                    else_if = {
+                        limit = { num_of_latifundia_building > 0 }
+                        remove_building_level = latifundia_building
+                        owner = { add_treasury = 160 }
+                    }
+                    else_if = {
+                        limit = { num_of_local_forum_building > 0 }
+                        remove_building_level = local_forum_building
+                        owner = { add_treasury = 160 }
+                    }
+                    else_if = {
+                        limit = { num_of_barracks_building > 0 }
+                        remove_building_level = barracks_building
+                        owner = { add_treasury = 160 }
+                    }
+                    else_if = {
+                        limit = { num_of_port_building > 0 }
+                        remove_building_level = port_building
+                        owner = { add_treasury = 160 }
+                    }
                 }
                 add_building_level = fortress_building
                 add_province_modifier = { name = crossing_construction_effort duration = 720 }
@@ -3047,7 +3234,7 @@ me_parisii.18 = {
             limit = {
                 scope:fortified_crossing_scope = { province_id = 2448 }
             }
-            area:senonia_area = { add_provincial_claim_effect = yes }
+            area:lingonia_area = { add_provincial_claim_effect = yes }
         }
         if = {
             limit = {
@@ -3074,7 +3261,7 @@ me_parisii.19 = {
         add_political_influence = 25
         add_2_free_province_investments = yes
         add_innovation = 1
-        area:lingonia_area = { add_provincial_claim_effect = yes }
+        area:allobrogia_area = { add_provincial_claim_effect = yes }
     }
 }
 
@@ -3232,16 +3419,18 @@ me_parisii.21 = {
         if = {
             limit = { exists = scope:first_family_head }
             scope:first_family_head = {
-                custom_tooltip = first_family_moves_to
                 add_character_modifier = {
                     name = sennonian_covenant_kept
                     duration = -1
                 }
+                add_prominence = 30
             }
-            scope:first_family_head.family = {
-                add_prestige = 50
-                every_family_member = {
-                    add_prominence = 30
+            if = {
+                limit = {
+                    scope:first_family_head = { is_minor_character = no }
+                }
+                scope:first_family_head.family = {
+                    add_prestige = 50
                 }
             }
         }
@@ -3252,11 +3441,22 @@ me_parisii.21 = {
                     name = sennonian_covenant_kept
                     duration = -1
                 }
+                add_prominence = 30
             }
         }
+        custom_tooltip = sennonian_clan_members_prominence_tt
         hidden_effect = {
             every_character = {
                 limit = { is_in_list = first_annex_family_list }
+                if = {
+                    limit = {
+                        OR = {
+                            NOT = { exists = scope:first_family_head }
+                            NOT = { this = scope:first_family_head }
+                        }
+                    }
+                    add_prominence = 30
+                }
                 remove_from_list = first_annex_family_list
                 if = {
                     limit = { has_character_modifier = foreign_citizen }
@@ -3271,6 +3471,16 @@ me_parisii.21 = {
                         is_in_list = third_annex_family_list
                         is_in_list = fourth_annex_family_list
                     }
+                }
+                if = {
+                    limit = {
+                        is_in_list = second_annex_family_list
+                        OR = {
+                            NOT = { exists = scope:second_family_head }
+                            NOT = { this = scope:second_family_head }
+                        }
+                    }
+                    add_prominence = 30
                 }
                 remove_from_list = second_annex_family_list
                 remove_from_list = third_annex_family_list
@@ -3398,7 +3608,7 @@ me_parisii.24 = {
     }
 }
 
-# me_parisii.25 - The Pillar of the Nautae (Island Holy Site)
+# me_parisii.25 - The Pillar of the Boatmen (Civic Guild Monument)
 me_parisii.25 = {
     type = country_event
     title = me_parisii.25.t
@@ -3407,14 +3617,13 @@ me_parisii.25 = {
     left_portrait = current_ruler
     goto_location = p:2475
 
-    # Option A: Cernunnos (Wealth & Wild - Noble Commerce)
+    # Option A: Cernunnos (Wilderness & Wealth - Tribesmen & Tax)
     option = {
         name = me_parisii.25.a
         trigger = {
             has_deity_in_pantheon = deity:omen_cernunnos
         }
         p:2475 = {
-            set_province_deity = deity:omen_cernunnos
             add_province_modifier = {
                 name = pillar_cernunnos_blessing
                 duration = -1
@@ -3422,14 +3631,13 @@ me_parisii.25 = {
         }
     }
 
-    # Option B: Taranis (Sky & Thunder - Noble Martial Authority)
+    # Option B: Taranis (Sky & Thunder - Martial Authority)
     option = {
         name = me_parisii.25.b
         trigger = {
             has_deity_in_pantheon = deity:omen_taranis
         }
         p:2475 = {
-            set_province_deity = deity:omen_taranis
             add_province_modifier = {
                 name = pillar_taranis_blessing
                 duration = -1
@@ -3439,14 +3647,13 @@ me_parisii.25 = {
         parisii_add_old_guard_discontent_effect = { AMOUNT = 1 }
     }
 
-    # Option C: Lugus (Master of Arts & Law - Noble Governance)
+    # Option C: Lugus (Master of Arts & Law - Civic Governance)
     option = {
         name = me_parisii.25.c
         trigger = {
             has_deity_in_pantheon = deity:omen_lugus
         }
         p:2475 = {
-            set_province_deity = deity:omen_lugus
             add_province_modifier = {
                 name = pillar_lugus_blessing
                 duration = -1
@@ -3456,34 +3663,17 @@ me_parisii.25 = {
         parisii_add_old_guard_discontent_effect = { AMOUNT = 1 }
     }
 
-    # Option D: Fallback for Smertrios / Esus
+    # Option D: Toutatis (Protector of the Tribe - Martial Cohesion)
     option = {
         name = me_parisii.25.d
         trigger = {
-            NOT = {
-                has_deity_in_pantheon = deity:omen_cernunnos
-                has_deity_in_pantheon = deity:omen_taranis
-                has_deity_in_pantheon = deity:omen_lugus
-                has_deity_in_pantheon = deity:omen_ogmios
-            }
+            has_deity_in_pantheon = deity:omen_toutatis
         }
         p:2475 = {
-            if = {
-                limit = { root = { has_deity_in_pantheon = deity:omen_smertrios } }
-                set_province_deity = deity:omen_smertrios
-            }
-            else_if = {
-                limit = { root = { has_deity_in_pantheon = deity:omen_esus } }
-                set_province_deity = deity:omen_esus
-            }
             add_province_modifier = {
-                name = pillar_taranis_blessing
+                name = pillar_toutatis_blessing
                 duration = -1
             }
-        }
-        if = {
-            limit = { has_deity_in_pantheon = deity:omen_smertrios }
-            parisii_add_old_guard_discontent_effect = { AMOUNT = 1 }
         }
         current_ruler = { add_popularity = 5 }
     }
@@ -3495,19 +3685,58 @@ me_parisii.25 = {
             has_deity_in_pantheon = deity:omen_ogmios
         }
         p:2475 = {
-            if = {
-                limit = {
-                    is_holy_site = no
-                    deity:omen_ogmios = { has_holy_site = no }
-                }
-                set_province_deity = deity:omen_ogmios
-            }
             add_province_modifier = {
                 name = pillar_ogmios_blessing
                 duration = -1
             }
         }
         add_political_influence = 25
+        parisii_add_old_guard_discontent_effect = { AMOUNT = 1 }
+    }
+
+    # Option F: Esus (Sacred Grove & Timbercraft beside Tarvos Trigaranus)
+    option = {
+        name = me_parisii.25.f
+        trigger = {
+            has_deity_in_pantheon = deity:omen_esus
+        }
+        p:2475 = {
+            add_province_modifier = {
+                name = pillar_esus_blessing
+                duration = -1
+            }
+        }
+        add_treasury = 25
+    }
+
+    # Option G: Sekuana (Mother of the Healing River)
+    option = {
+        name = me_parisii.25.g
+        trigger = {
+            has_deity_in_pantheon = deity:omen_sekuana
+        }
+        p:2475 = {
+            add_province_modifier = {
+                name = pillar_sekuana_blessing
+                duration = -1
+            }
+        }
+        add_stability = 3
+    }
+
+    # Option H: Smertrios (Provider of Strength & Ironwork)
+    option = {
+        name = me_parisii.25.h
+        trigger = {
+            has_deity_in_pantheon = deity:omen_smertrios
+        }
+        p:2475 = {
+            add_province_modifier = {
+                name = pillar_smertrios_blessing
+                duration = -1
+            }
+        }
+        add_military_experience = 10
         parisii_add_old_guard_discontent_effect = { AMOUNT = 1 }
     }
 }
@@ -3842,6 +4071,10 @@ me_parisii.34 = {
             add_permanent_province_modifier = {
                 name = agedincum_martial_oppidum
             }
+            add_province_modifier = {
+                name = parisii_crossing_expansion_effort
+                duration = 3650
+            }
             create_state_pop = freemen
         }
         if = {
@@ -3900,6 +4133,10 @@ me_parisii.34 = {
         }
         p:2448 = {
             set_trade_goods = cloth
+            add_province_modifier = {
+                name = parisii_crossing_expansion_effort
+                duration = 3650
+            }
             add_province_modifier = {
                 name = founding_city_in_progress
                 duration = 730
@@ -4027,6 +4264,10 @@ me_parisii.36 = {
             add_permanent_province_modifier = {
                 name = durocatalaunum_marne_depot
             }
+            add_province_modifier = {
+                name = parisii_crossing_expansion_effort
+                duration = 3650
+            }
             create_state_pop = freemen
         }
     }
@@ -4066,6 +4307,10 @@ me_parisii.36 = {
             add_political_influence = -35
         }
         p:2450 = {
+            add_province_modifier = {
+                name = parisii_crossing_expansion_effort
+                duration = 3650
+            }
             add_province_modifier = {
                 name = founding_city_in_progress
                 duration = 730
@@ -4445,11 +4690,11 @@ me_parisii.44 = {
         name = me_parisii.44.a
         add_political_influence = 20
         current_ruler = { add_popularity = 15 }
-        area:veliocassia_area = { add_provincial_claim_effect = yes }
+        area:senonia_area = { add_provincial_claim_effect = yes }
     }
 }
 
-# me_parisii.45 - The Northern Marches Secured (Task 8 Completion)
+# me_parisii.45 - The Northern Marches Secured (Task 8B Completion)
 me_parisii.45 = {
     type = country_event
     title = me_parisii.45.t
@@ -4458,12 +4703,33 @@ me_parisii.45 = {
     left_portrait = current_ruler
     goto_location = p:2475
 
+    # Option A: Belgoi mercenary warbands
     option = {
         name = me_parisii.45.a
         add_political_influence = 15
         current_ruler = { add_popularity = 10 }
         add_country_modifier = {
-            name = northern_marches_vigilance
+            name = belgoi_warbands
+        }
+    }
+
+    # Option B: Marshland marches bulwark
+    option = {
+        name = me_parisii.45.b
+        add_political_influence = 15
+        current_ruler = { add_popularity = 10 }
+        add_country_modifier = {
+            name = marshland_marches
+        }
+    }
+
+    # Option C: Belgoi warriors under direct command
+    option = {
+        name = me_parisii.45.c
+        add_political_influence = 15
+        current_ruler = { add_popularity = 10 }
+        add_country_modifier = {
+            name = belgoi_warriors
         }
     }
 }
@@ -4499,82 +4765,721 @@ me_parisii.46 = {
     }
 }
 
-# me_parisii.64 - Depot of the Eburovices (Task 12B Completion)
+# me_parisii.64 - Depot of the Eburovices (Task 12B Start: Direct Build or Protection & Trade Offer)
 me_parisii.64 = {
     type = country_event
     title = me_parisii.64.t
-    desc = me_parisii.64.desc
+    desc = {
+        first_valid = {
+            triggered_desc = {
+                trigger = { owns_or_subject_owns = 2442 }
+                desc = me_parisii.64.desc_owned
+            }
+            triggered_desc = {
+                trigger = { always = yes }
+                desc = me_parisii.64.desc
+            }
+        }
+    }
     picture = celtic_chiefs
     left_portrait = current_ruler
+    right_portrait = scope:ebv_target.current_ruler
     goto_location = p:2442
 
     immediate = {
-        p:2442 = {
-            add_permanent_province_modifier = {
-                name = eburovician_river_haven
+        if = {
+            limit = {
+                NOT = { owns_or_subject_owns = 2442 }
+                p:2442 = { has_owner = yes }
             }
+            p:2442.owner = { save_scope_as = ebv_target }
+            set_variable = { name = ebv_target_var value = scope:ebv_target }
         }
     }
 
+    # Already controlled (or uncolonized fallback)
     option = {
         name = me_parisii.64.a
-        add_treasury = -30
-        current_ruler = { add_popularity = 10 }
-        add_political_influence = 15
+        trigger = {
+            OR = {
+                owns_or_subject_owns = 2442
+                p:2442 = { has_owner = no }
+            }
+        }
+        if = {
+            limit = { owns_or_subject_owns = 2442 }
+            add_treasury = -30
+            p:2442 = {
+                add_permanent_province_modifier = {
+                    name = eburovician_river_haven
+                }
+                if = {
+                    limit = {
+                        has_owner = yes
+                        owner = { NOT = { this = root } }
+                    }
+                    owner = {
+                        add_opinion = {
+                            modifier = opinion_overlord_gift
+                            target = root
+                        }
+                    }
+                }
+            }
+            current_ruler = { add_popularity = 10 }
+            add_political_influence = 15
+        }
+        else = {
+            area:carnutia_area = { add_provincial_claim_effect = yes }
+        }
     }
 
+    # Protection & River Trade Offer to independent / tributary / vassal_tribe holder
     option = {
         name = me_parisii.64.b
         trigger = {
-            exists = c:EBV
-        }
-        c:EBV = {
-            add_opinion = {
-                modifier = opinion_good_relations
-                target = root
+            NOT = { owns_or_subject_owns = 2442 }
+            p:2442 = {
+                has_owner = yes
+                owner = {
+                    NOT = { war_with = root }
+                    OR = {
+                        is_subject = no
+                        is_subject_type = vassal_tribe
+                        is_subject_type = tributary
+                    }
+                }
             }
         }
-        add_political_influence = 20
-        current_ruler = { add_popularity = 10 }
+        ai_chance = {
+            base = 75
+        }
+        custom_tooltip = me_parisii.64.b.tt
+        show_as_tooltip = {
+            add_treasury = -30
+            make_subject = {
+                target = scope:ebv_target
+                type = feudatory
+            }
+            p:2442 = {
+                add_permanent_province_modifier = {
+                    name = eburovician_river_haven
+                }
+            }
+        }
+        if = {
+            limit = { scope:ebv_target = { is_ai = yes } }
+            trigger_event = { id = me_parisii.73 days = { 7 10 } }
+        }
+        else = {
+            save_scope_as = ebv_overlord_scope
+            scope:ebv_target = { trigger_event = { id = me_parisii.74 days = { 7 10 } } }
+        }
+    }
+
+    # Press claims directly / hostile demand
+    option = {
+        name = me_parisii.64.c
+        trigger = {
+            NOT = { owns_or_subject_owns = 2442 }
+            p:2442 = { has_owner = yes }
+        }
+        ai_chance = {
+            base = 25
+        }
+        custom_tooltip = me_parisii.64.c.tt
+        area:carnutia_area = { add_provincial_claim_effect = yes }
+        set_variable = ebv_hostile_approach
+        if = {
+            limit = {
+                scope:ebv_target = {
+                    NOT = { war_with = root }
+                    OR = {
+                        is_subject = no
+                        is_subject_type = vassal_tribe
+                        is_subject_type = tributary
+                    }
+                }
+            }
+            if = {
+                limit = { scope:ebv_target = { is_ai = yes } }
+                trigger_event = { id = me_parisii.73 days = 2 }
+            }
+            else = {
+                save_scope_as = ebv_overlord_scope
+                scope:ebv_target = { trigger_event = { id = me_parisii.74 days = 2 } }
+            }
+        }
+        else = {
+            trigger_event = { id = me_parisii.76 days = 2 }
+        }
     }
 }
 
-# me_parisii.66 - Haven of the Lexovii (Task 12C Completion)
+# me_parisii.73 - Eburovices Response Evaluation (Hidden AI Evaluation)
+me_parisii.73 = {
+    type = country_event
+    hidden = yes
+
+    immediate = {
+        if = {
+            limit = { owns_or_subject_owns = 2442 }
+            trigger_event = { id = me_parisii.75 days = { 4 6 } }
+        }
+        else_if = {
+            limit = {
+                OR = {
+                    NOT = { has_variable = ebv_target_var }
+                    var:ebv_target_var = { has_land = no }
+                    var:ebv_target_var = { war_with = root }
+                    NOT = { p:2442 = { has_owner = yes owner = { this = root.var:ebv_target_var } } }
+                    var:ebv_target_var = {
+                        is_subject = yes
+                        NOR = {
+                            is_subject_type = vassal_tribe
+                            is_subject_type = tributary
+                            is_subject_of = root
+                        }
+                    }
+                }
+            }
+            trigger_event = { id = me_parisii.76 days = { 4 6 } }
+        }
+        else = {
+            var:ebv_target_var = { save_scope_as = ebv_target }
+            random = {
+                chance = 55
+                modifier = {
+                    factor = 0.25
+                    has_variable = ebv_hostile_approach
+                }
+                modifier = {
+                    factor = 1.4
+                    scope:ebv_target = { country_culture_group = root.country_culture_group }
+                }
+                modifier = {
+                    factor = 1.5
+                    scope:ebv_target = { num_of_cities < root.num_of_cities }
+                }
+                modifier = {
+                    factor = 1.3
+                    OR = {
+                        any_subject = { tag = CTL }
+                        any_subject = { tag = SNN }
+                    }
+                }
+                modifier = {
+                    factor = 1.75
+                    opinion = { target = scope:ebv_target value >= 50 }
+                }
+                modifier = {
+                    factor = 2.0
+                    opinion = { target = scope:ebv_target value >= 100 }
+                }
+                modifier = {
+                    factor = 0.0
+                    scope:ebv_target = { num_of_cities >= root.num_of_cities }
+                    NOT = { any_subject = { count >= 1 } }
+                }
+                modifier = {
+                    factor = 0.2
+                    scope:ebv_target.current_ruler = {
+                        OR = {
+                            has_trait = brave
+                            has_trait = ambitious
+                            has_trait = proud
+                        }
+                    }
+                }
+                set_variable = ebv_submitted
+            }
+            if = {
+                limit = { has_variable = ebv_submitted }
+                remove_variable = ebv_submitted
+                trigger_event = { id = me_parisii.75 days = { 6 8 } }
+            }
+            else = {
+                trigger_event = { id = me_parisii.76 days = { 6 8 } }
+            }
+        }
+    }
+}
+
+# me_parisii.74 - Eburovices Human Player Offer
+me_parisii.74 = {
+    type = country_event
+    title = me_parisii.74.t
+    desc = me_parisii.74.desc
+    picture = celtic_diplomacy
+    left_portrait = current_ruler
+    right_portrait = scope:ebv_overlord_scope.current_ruler
+    goto_location = p:2442
+
+    option = {
+        name = me_parisii.74.a
+        scope:ebv_overlord_scope = {
+            trigger_event = { id = me_parisii.75 days = { 4 6 } }
+        }
+    }
+
+    option = {
+        name = me_parisii.74.b
+        scope:ebv_overlord_scope = {
+            trigger_event = { id = me_parisii.76 days = { 4 6 } }
+        }
+    }
+}
+
+# me_parisii.75 - Eburovices Accepts Protection & River Trade
+me_parisii.75 = {
+    type = country_event
+    title = me_parisii.75.t
+    desc = me_parisii.75.desc
+    picture = celtic_chiefs
+    left_portrait = current_ruler
+    right_portrait = scope:ebv_target.current_ruler
+    goto_location = p:2442
+
+    immediate = {
+        if = {
+            limit = { has_variable = ebv_target_var }
+            var:ebv_target_var = { save_scope_as = ebv_target }
+        }
+    }
+
+    option = {
+        name = me_parisii.75.a
+        if = {
+            limit = {
+                exists = scope:ebv_target
+                scope:ebv_target = { has_land = yes }
+                NOT = { scope:ebv_target = { this = root } }
+            }
+            if = {
+                limit = {
+                    scope:ebv_target = {
+                        is_subject = yes
+                        NOT = { is_subject_of = root }
+                    }
+                }
+                scope:ebv_target = { overlord = { release_subject = scope:ebv_target } }
+            }
+            if = {
+                limit = { NOT = { scope:ebv_target = { is_subject_of = root } } }
+                make_subject = {
+                    target = scope:ebv_target
+                    type = feudatory
+                }
+            }
+            scope:ebv_target = {
+                add_opinion = {
+                    modifier = opinion_friendly_neighbor
+                    target = root
+                }
+            }
+        }
+        if = {
+            limit = {
+                NOT = { has_variable = ebv_hostile_approach }
+                treasury >= 30
+            }
+            add_treasury = -30
+        }
+        p:2442 = {
+            if = {
+                limit = { NOT = { has_province_modifier = eburovician_river_haven } }
+                add_permanent_province_modifier = {
+                    name = eburovician_river_haven
+                }
+            }
+        }
+        add_political_influence = 15
+        current_ruler = { add_popularity = 10 }
+        if = { limit = { has_variable = ebv_target_var } remove_variable = ebv_target_var }
+        if = { limit = { has_variable = ebv_hostile_approach } remove_variable = ebv_hostile_approach }
+    }
+}
+
+# me_parisii.76 - Eburovices Refuses Offer (Claims Granted)
+me_parisii.76 = {
+    type = country_event
+    title = me_parisii.76.t
+    desc = me_parisii.76.desc
+    picture = celtic_diplomacy
+    left_portrait = current_ruler
+    right_portrait = scope:ebv_target.current_ruler
+    goto_location = p:2442
+
+    immediate = {
+        if = {
+            limit = { has_variable = ebv_target_var }
+            var:ebv_target_var = { save_scope_as = ebv_target }
+        }
+    }
+
+    option = {
+        name = me_parisii.76.a
+        area:carnutia_area = { add_provincial_claim_effect = yes }
+        if = { limit = { has_variable = ebv_target_var } remove_variable = ebv_target_var }
+        if = { limit = { has_variable = ebv_hostile_approach } remove_variable = ebv_hostile_approach }
+    }
+}
+
+# me_parisii.66 - Haven of the Lexovii (Task 12C Start: Direct Build or Protection & Sea Trade Offer)
 me_parisii.66 = {
     type = country_event
     title = me_parisii.66.t
-    desc = me_parisii.66.desc
+    desc = {
+        first_valid = {
+            triggered_desc = {
+                trigger = { owns_or_subject_owns = 2222 }
+                desc = me_parisii.66.desc_owned
+            }
+            triggered_desc = {
+                trigger = { always = yes }
+                desc = me_parisii.66.desc
+            }
+        }
+    }
     picture = trade_port
     left_portrait = current_ruler
+    right_portrait = scope:lxv_target.current_ruler
     goto_location = p:2222
 
     immediate = {
-        p:2222 = {
-            add_permanent_province_modifier = {
-                name = lexovian_estuary_haven
+        if = {
+            limit = {
+                NOT = { owns_or_subject_owns = 2222 }
+                p:2222 = { has_owner = yes }
             }
+            p:2222.owner = { save_scope_as = lxv_target }
+            set_variable = { name = lxv_target_var value = scope:lxv_target }
         }
     }
 
+    # Already controlled (or uncolonized fallback)
     option = {
         name = me_parisii.66.a
-        add_treasury = -35
-        current_ruler = { add_popularity = 10 }
+        trigger = {
+            OR = {
+                owns_or_subject_owns = 2222
+                p:2222 = { has_owner = no }
+            }
+        }
+        if = {
+            limit = { owns_or_subject_owns = 2222 }
+            add_treasury = -35
+            p:2222 = {
+                add_permanent_province_modifier = {
+                    name = lexovian_estuary_haven
+                }
+                if = {
+                    limit = {
+                        has_owner = yes
+                        owner = { NOT = { this = root } }
+                    }
+                    owner = {
+                        add_opinion = {
+                            modifier = opinion_overlord_gift
+                            target = root
+                        }
+                    }
+                }
+            }
+            current_ruler = { add_popularity = 10 }
+        }
+        else = {
+            area:cenomannia_area = { add_provincial_claim_effect = yes }
+        }
     }
 
+    # Protection & Sea Trade Pact to independent / tributary / vassal_tribe holder
     option = {
         name = me_parisii.66.b
         trigger = {
-            exists = c:LXV
-        }
-        c:LXV = {
-            add_opinion = {
-                modifier = opinion_good_relations
-                target = root
+            NOT = { owns_or_subject_owns = 2222 }
+            p:2222 = {
+                has_owner = yes
+                owner = {
+                    NOT = { war_with = root }
+                    OR = {
+                        is_subject = no
+                        is_subject_type = vassal_tribe
+                        is_subject_type = tributary
+                    }
+                }
             }
         }
-        add_political_influence = 20
+        ai_chance = {
+            base = 75
+        }
+        custom_tooltip = me_parisii.66.b.tt
+        show_as_tooltip = {
+            add_treasury = -35
+            make_subject = {
+                target = scope:lxv_target
+                type = feudatory
+            }
+            p:2222 = {
+                add_permanent_province_modifier = {
+                    name = lexovian_estuary_haven
+                }
+            }
+        }
+        if = {
+            limit = { scope:lxv_target = { is_ai = yes } }
+            trigger_event = { id = me_parisii.77 days = { 7 10 } }
+        }
+        else = {
+            save_scope_as = lxv_overlord_scope
+            scope:lxv_target = { trigger_event = { id = me_parisii.78 days = { 7 10 } } }
+        }
+    }
+
+    # Press claims directly / hostile demand
+    option = {
+        name = me_parisii.66.c
+        trigger = {
+            NOT = { owns_or_subject_owns = 2222 }
+            p:2222 = { has_owner = yes }
+        }
+        ai_chance = {
+            base = 25
+        }
+        custom_tooltip = me_parisii.66.c.tt
+        area:cenomannia_area = { add_provincial_claim_effect = yes }
+        set_variable = lxv_hostile_approach
+        if = {
+            limit = {
+                scope:lxv_target = {
+                    NOT = { war_with = root }
+                    OR = {
+                        is_subject = no
+                        is_subject_type = vassal_tribe
+                        is_subject_type = tributary
+                    }
+                }
+            }
+            if = {
+                limit = { scope:lxv_target = { is_ai = yes } }
+                trigger_event = { id = me_parisii.77 days = 2 }
+            }
+            else = {
+                save_scope_as = lxv_overlord_scope
+                scope:lxv_target = { trigger_event = { id = me_parisii.78 days = 2 } }
+            }
+        }
+        else = {
+            trigger_event = { id = me_parisii.80 days = 2 }
+        }
+    }
+}
+
+# me_parisii.77 - Lexovii Response Evaluation (Hidden AI Evaluation)
+me_parisii.77 = {
+    type = country_event
+    hidden = yes
+
+    immediate = {
+        if = {
+            limit = { owns_or_subject_owns = 2222 }
+            trigger_event = { id = me_parisii.79 days = { 4 6 } }
+        }
+        else_if = {
+            limit = {
+                OR = {
+                    NOT = { has_variable = lxv_target_var }
+                    var:lxv_target_var = { has_land = no }
+                    var:lxv_target_var = { war_with = root }
+                    NOT = { p:2222 = { has_owner = yes owner = { this = root.var:lxv_target_var } } }
+                    var:lxv_target_var = {
+                        is_subject = yes
+                        NOR = {
+                            is_subject_type = vassal_tribe
+                            is_subject_type = tributary
+                            is_subject_of = root
+                        }
+                    }
+                }
+            }
+            trigger_event = { id = me_parisii.80 days = { 4 6 } }
+        }
+        else = {
+            var:lxv_target_var = { save_scope_as = lxv_target }
+            random = {
+                chance = 55
+                modifier = {
+                    factor = 0.25
+                    has_variable = lxv_hostile_approach
+                }
+                modifier = {
+                    factor = 1.4
+                    scope:lxv_target = { country_culture_group = root.country_culture_group }
+                }
+                modifier = {
+                    factor = 1.5
+                    scope:lxv_target = { num_of_cities < root.num_of_cities }
+                }
+                modifier = {
+                    factor = 1.3
+                    OR = {
+                        any_subject = { tag = CTL }
+                        any_subject = { tag = SNN }
+                    }
+                }
+                modifier = {
+                    factor = 1.75
+                    opinion = { target = scope:lxv_target value >= 50 }
+                }
+                modifier = {
+                    factor = 2.0
+                    opinion = { target = scope:lxv_target value >= 100 }
+                }
+                modifier = {
+                    factor = 0.0
+                    scope:lxv_target = { num_of_cities >= root.num_of_cities }
+                    NOT = { any_subject = { count >= 1 } }
+                }
+                modifier = {
+                    factor = 0.2
+                    scope:lxv_target.current_ruler = {
+                        OR = {
+                            has_trait = brave
+                            has_trait = ambitious
+                            has_trait = proud
+                        }
+                    }
+                }
+                set_variable = lxv_submitted
+            }
+            if = {
+                limit = { has_variable = lxv_submitted }
+                remove_variable = lxv_submitted
+                trigger_event = { id = me_parisii.79 days = { 6 8 } }
+            }
+            else = {
+                trigger_event = { id = me_parisii.80 days = { 6 8 } }
+            }
+        }
+    }
+}
+
+# me_parisii.78 - Lexovii Human Player Offer
+me_parisii.78 = {
+    type = country_event
+    title = me_parisii.78.t
+    desc = me_parisii.78.desc
+    picture = trade_port
+    left_portrait = current_ruler
+    right_portrait = scope:lxv_overlord_scope.current_ruler
+    goto_location = p:2222
+
+    option = {
+        name = me_parisii.78.a
+        scope:lxv_overlord_scope = {
+            trigger_event = { id = me_parisii.79 days = { 4 6 } }
+        }
+    }
+
+    option = {
+        name = me_parisii.78.b
+        scope:lxv_overlord_scope = {
+            trigger_event = { id = me_parisii.80 days = { 4 6 } }
+        }
+    }
+}
+
+# me_parisii.79 - Lexovii Accept Protection & Sea Trade
+me_parisii.79 = {
+    type = country_event
+    title = me_parisii.79.t
+    desc = me_parisii.79.desc
+    picture = trade_port
+    left_portrait = current_ruler
+    right_portrait = scope:lxv_target.current_ruler
+    goto_location = p:2222
+
+    immediate = {
+        if = {
+            limit = { has_variable = lxv_target_var }
+            var:lxv_target_var = { save_scope_as = lxv_target }
+        }
+    }
+
+    option = {
+        name = me_parisii.79.a
+        if = {
+            limit = {
+                exists = scope:lxv_target
+                scope:lxv_target = { has_land = yes }
+                NOT = { scope:lxv_target = { this = root } }
+            }
+            if = {
+                limit = {
+                    scope:lxv_target = {
+                        is_subject = yes
+                        NOT = { is_subject_of = root }
+                    }
+                }
+                scope:lxv_target = { overlord = { release_subject = scope:lxv_target } }
+            }
+            if = {
+                limit = { NOT = { scope:lxv_target = { is_subject_of = root } } }
+                make_subject = {
+                    target = scope:lxv_target
+                    type = feudatory
+                }
+            }
+            scope:lxv_target = {
+                add_opinion = {
+                    modifier = opinion_friendly_neighbor
+                    target = root
+                }
+            }
+        }
+        if = {
+            limit = {
+                NOT = { has_variable = lxv_hostile_approach }
+                treasury >= 35
+            }
+            add_treasury = -35
+        }
+        p:2222 = {
+            if = {
+                limit = { NOT = { has_province_modifier = lexovian_estuary_haven } }
+                add_permanent_province_modifier = {
+                    name = lexovian_estuary_haven
+                }
+            }
+        }
         current_ruler = { add_popularity = 10 }
+        if = { limit = { has_variable = lxv_target_var } remove_variable = lxv_target_var }
+        if = { limit = { has_variable = lxv_hostile_approach } remove_variable = lxv_hostile_approach }
+    }
+}
+
+# me_parisii.80 - Lexovii Refuse Offer (Claims Granted)
+me_parisii.80 = {
+    type = country_event
+    title = me_parisii.80.t
+    desc = me_parisii.80.desc
+    picture = celtic_diplomacy
+    left_portrait = current_ruler
+    right_portrait = scope:lxv_target.current_ruler
+    goto_location = p:2222
+
+    immediate = {
+        if = {
+            limit = { has_variable = lxv_target_var }
+            var:lxv_target_var = { save_scope_as = lxv_target }
+        }
+    }
+
+    option = {
+        name = me_parisii.80.a
+        area:cenomannia_area = { add_provincial_claim_effect = yes }
+        if = { limit = { has_variable = lxv_target_var } remove_variable = lxv_target_var }
+        if = { limit = { has_variable = lxv_hostile_approach } remove_variable = lxv_hostile_approach }
     }
 }
 
@@ -4615,7 +5520,7 @@ me_parisii.70 = {
         area:bellovacia_area = { add_provincial_claim_effect = yes }
     }
 }
-# me_parisii.65 - Fleet of the Sekuana Estuary (Task 12D Completion)
+# me_parisii.65 - Fleet of the Sekuana Mouth (Task 12D Completion)
 me_parisii.65 = {
     type = country_event
     title = me_parisii.65.t
@@ -4626,8 +5531,56 @@ me_parisii.65 = {
 
     option = {
         name = me_parisii.65.a
+        trigger = {
+            any_navy = {
+                any_sub_unit = {
+                    count >= 10
+                    sub_unit_type = liburnian
+                }
+            }
+        }
         add_military_experience = 10
         current_ruler = { add_popularity = 10 }
+        add_country_modifier = {
+            name = seine_liburnian_flotilla
+        }
+    }
+
+    option = {
+        name = me_parisii.65.b
+        trigger = {
+            any_navy = {
+                any_sub_unit = {
+                    count >= 5
+                    sub_unit_type = trireme
+                }
+            }
+        }
+        add_military_experience = 10
+        current_ruler = { add_popularity = 10 }
+        add_country_modifier = {
+            name = seine_trireme_squadron
+        }
+    }
+
+    option = {
+        name = me_parisii.65.c
+        trigger = {
+            any_navy = {
+                any_sub_unit = {
+                    count >= 10
+                    sub_unit_type = liburnian
+                }
+            }
+            any_navy = {
+                any_sub_unit = {
+                    count >= 5
+                    sub_unit_type = trireme
+                }
+            }
+        }
+        add_military_experience = 15
+        current_ruler = { add_popularity = 15 }
         add_country_modifier = {
             name = seine_estuary_trade_fleet
         }
@@ -4645,6 +5598,17 @@ me_parisii.67 = {
 
     immediate = {
         add_treasury = -30
+        if = {
+            limit = {
+                owns_or_subject_owns = 2222
+                NOT = { p:2222 = { has_province_modifier = lexovian_estuary_haven } }
+            }
+            p:2222 = {
+                add_permanent_province_modifier = {
+                    name = lexovian_estuary_haven
+                }
+            }
+        }
         if = {
             limit = { owns_or_subject_owns = 2218 }
             p:2218 = { save_scope_as = timber_target }
@@ -4732,15 +5696,24 @@ me_parisii.69 = {
     goto_location = p:2442
 
     immediate = {
-        add_treasury = -40
-        add_political_influence = -20
         p:2442 = {
             if = {
                 limit = { has_city_status = no }
+                root = { add_treasury = -150 }
                 set_city_status = city
             }
             else = {
-                add_1_free_province_investments = yes
+                root = {
+                    add_treasury = -40
+                    add_political_influence = -20
+                    add_1_free_province_investments = yes
+                }
+            }
+            if = {
+                limit = { NOT = { has_province_modifier = eburovician_river_haven } }
+                add_permanent_province_modifier = {
+                    name = eburovician_river_haven
+                }
             }
             add_permanent_province_modifier = {
                 name = gisacon_sacred_assembly

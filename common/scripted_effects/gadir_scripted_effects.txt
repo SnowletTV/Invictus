@@ -1,0 +1,182 @@
+﻿# Shared effects for the Gadir mission trees.
+
+gadir_aggadir_carthage_reaction_effect = {
+	if = {
+		limit = {
+			exists = c:CAR
+			c:CAR = { has_land = yes }
+			NOT = {
+				hidden:c:CAR.current_ruler = { is_friend = root.current_ruler }
+			}
+		}
+		custom_tooltip = gadir_aggadir_carthage_angry_tt
+		c:CAR = {
+			add_opinion = {
+				target = root
+				modifier = gadir_seized_our_client_opmod
+			}
+		}
+	}
+	else = {
+		custom_tooltip = gadir_aggadir_carthage_content_tt
+	}
+}
+
+gadir_circuit_station_effect = {
+	add_province_modifier = {
+		name = gadir_emporion_pmod
+	}
+	add_province_modifier = {
+		name = gadir_new_market_pmod
+		duration = 9125
+	}
+}
+
+
+# Shape copied from Invictus diadochi_liberation_events.txt lines 240-262: pull
+# the town out of the wars it is in on Carthage's side, clear the truces that
+# would block a re-entry, then add it to Gadir's
+# side. Both the attacker and defender cases are needed
+gadir_town_defects_effect = {
+	scope:gadir_answering_town = {
+		overlord = { release_subject = scope:gadir_answering_town }
+		every_current_war = {
+			remove_from_war = scope:gadir_answering_town
+		}
+		end_truce = root
+	}
+	every_current_war = {
+		limit = {
+			any_war_defender = { this = root }
+		}
+		scope:gadir_answering_town = {
+			add_to_war = {
+				target = prev
+				attacker = no
+				leader = no
+			}
+		}
+	}
+	every_current_war = {
+		limit = {
+			any_war_attacker = { this = root }
+		}
+		scope:gadir_answering_town = {
+			add_to_war = {
+				target = prev
+				attacker = yes
+				leader = no
+			}
+		}
+	}
+}
+
+# Founding or adopting Alis Ubbo. An effect because it is called from both
+# options of me_gadir_emporion.40: the one that keeps the player as Gadir and
+# the one that moves the player to the colony. Every branch leaves the colony
+# in scope:gadir_olisipo_country so the switch has something to move to.
+# Shape follows Invictus germania_create_soodak_effect.
+gadir_create_alis_ubbo_effect = {
+	hidden_effect = {
+				set_global_variable = alis_ubbo_created
+
+				if = {
+					# Already exists and is already ours. Nothing to found.
+					limit = {
+						exists = c:OLS
+						c:OLS = { is_subject_of = root }
+					}
+					c:OLS = { save_scope_as = gadir_olisipo_country }
+				}
+				else_if = {
+					# Exists and is independent. Bring it in as our colony.
+					limit = {
+						exists = c:OLS
+						c:OLS = { is_subject = no }
+					}
+					make_subject = {
+						target = c:OLS
+						type = subject_colony
+					}
+					c:OLS = { save_scope_as = gadir_olisipo_country }
+				}
+				else_if = {
+					# Not founded yet. Do it ourselves
+					limit = {
+						NOT = { exists = c:OLS }
+						p:1319 = { has_owner = yes }
+					}
+					p:1319.owner = { save_scope_as = gadir_olisipo_holder }
+					p:1319 = {
+						create_country = {
+							name = {
+								name = "OLS"
+								adjective = "OLS_ADJ"
+							}
+							change_country_tag = OLS
+							change_country_flag = OLS
+							change_country_color = alis_ubbo_color
+							set_country_heritage = allis_ubbo_heritage
+							set_country_religion = carthaginian_pantheon
+							change_government = punic_republic
+							capital_scope = {
+								change_province_name = Alitz_Oppon
+							}
+							if = {
+								limit = {
+									NOT = { primary_culture = carthaginian }
+								}
+								set_primary_culture_cleanup_effect = {
+									NEW_PRIMARY_CULTURE = carthaginian
+									MAKE_OLD_CULTURE_INTEGRATED = yes
+								}
+							}
+							add_treasury = 50.0
+							save_scope_as = gadir_olisipo_country
+						}
+					}
+					scope:gadir_olisipo_holder = {
+						add_truce = {
+							target = scope:gadir_olisipo_country
+							duration = 3650
+						}
+						add_truce = {
+							target = root
+							duration = 3650
+						}
+						add_opinion = {
+							target = root
+							modifier = gadir_owes_a_favour_opmod
+						}
+					}
+					make_subject = {
+						target = scope:gadir_olisipo_country
+						type = subject_colony
+					}
+				}
+
+				p:1319 = {
+					define_pop = {
+						type = citizen
+						culture = carthaginian
+						religion = carthaginian_pantheon
+					}
+					define_pop = {
+						type = citizen
+						culture = carthaginian
+						religion = carthaginian_pantheon
+					}
+				}
+				every_subject = {
+					limit = { primary_culture = carthaginian }
+					p:1319 = {
+						define_pop = {
+							type = freemen
+							culture = carthaginian
+							religion = carthaginian_pantheon
+						}
+					}
+				}
+		
+	}
+}

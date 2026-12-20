@@ -498,7 +498,7 @@ scheme_increase_statesmenship = {
 		NOT = {
 			has_variable = increasing_statesmenship	#Set in start on_action
 		}
-		wealth > 250
+		wealth > 200 #base 250
 		character_experience < 50 #If you want a high level you should do it manually
 		OR = {
 			has_tech_office = yes
@@ -567,7 +567,7 @@ scheme_increase_statesmenship = {
 	on_finish = scheme_increase_statesmenship_finish
 	on_abort = scheme_abort
 	modifier = {
-		monthly_character_wealth = -6
+		monthly_character_wealth = -2
 	}
 }
 scheme_training_skill = {
@@ -579,7 +579,7 @@ scheme_training_skill = {
 		NOT = {
 			has_variable = training_skill	#Set in start on_action
 		}
-		wealth > 250
+		wealth >= 200 #base 250
 		OR = {
 			title_importance_svalue > 1.25
 			power_base >= 1
@@ -602,13 +602,13 @@ scheme_training_skill = {
 			is_ruler = yes
 			is_alive = no
 			prisoner = yes
-			wealth < 0
+			wealth < -25 #base 0
 			has_character_modifier = indisposed_charmod
 		}
 	}
 	
 	chance = {
-		base = 3
+		base = 3 
 	}
 	
 	#on_monthly = xyz
@@ -616,7 +616,7 @@ scheme_training_skill = {
 	on_finish = scheme_training_skill_finish
 	on_abort = scheme_abort
 	modifier = {
-		monthly_character_wealth = -3
+		monthly_character_wealth = -1 #base -3
 	}
 }
 
@@ -782,3 +782,121 @@ scheme_exploit_slaves = {
 		monthly_character_wealth = 5
 	}
 }
+
+### SEEK TREATMENT
+
+scheme_seek_treatment = {
+	can_be_picked = {
+		scheme_preconditions = yes
+		NOR = {
+			has_variable = ongoing_scheme_target
+		}
+		recoverable_ailments_trigger = yes
+		wealth >= inv_treatment_cost_svalue_char #variable cost see file inv_treatment_values
+		NOT = {
+			has_variable = seeking_treatment
+		}
+		employer = {
+			any_character = {
+				OR = {
+					has_office = office_physician
+					has_office = office_republic_physician
+					has_office = office_apothecary
+				}
+				is_alive = yes
+			}
+		}
+		NOR = {
+			trigger_if = {
+				limit = {
+					employer = { is_republic = yes }
+				}
+				has_office = office_republic_physician
+			}
+			trigger_else_if = {
+				limit = {
+					employer = { is_monarchy = yes }
+				}
+				has_office = office_physician
+			}
+			trigger_else_if = {
+				limit = {
+					employer = { is_tribal = yes }
+				}
+				has_office = office_apothecary
+			}			
+			has_ambition = scheme_seek_treatment
+		}
+		OR = {
+			title_importance_svalue > 1.25
+			power_base >= 1
+			prominence >= 15 #added
+			wealth >= 100 #added
+		}
+	}
+	
+	finished_when = {
+		custom_tooltip = {
+			text = "scheme_can_have_consequences"
+		}
+	}
+	
+	duration = 365
+	
+	skip_initial_abort = yes
+	
+	abort = {
+		OR = {
+			prisoner = yes
+			NOT = {
+				exists = scope:ongoing_scheme_target
+			}
+			scope:ongoing_scheme_target = {
+				OR = {
+					NOT = {
+						employer = root.employer
+					}
+					is_alive = no
+				}
+			}
+			is_alive = no
+			NOT = {
+				recoverable_ailments_trigger = yes
+			}
+			NOT = {
+				has_variable = seeking_treatment
+			}
+			has_character_modifier = indisposed_charmod
+		}
+	}
+	
+	chance = {
+		base = 20
+		modifier = {
+			add = 100
+			is_head_of_family = yes
+		}
+		modifier = {
+			add = 50
+			has_job = yes	
+		}
+		modifier = {
+			add = 30
+			prominence >= 35
+		}
+		modifier = {
+			add = -10
+			is_minor_character = yes
+		}
+	}
+	
+	#on_monthly = xyz
+	on_start = scheme_seek_treatment_start
+	on_finish = scheme_seek_treatment_finish
+	on_abort = scheme_abort
+
+	modifier = {
+		health = 0.07 #base 0.04 
+	}
+}
+

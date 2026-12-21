@@ -1,0 +1,210 @@
+﻿#When adding new illnesses, add them to: character interaction, traits, 00_medical effects, and 00_medical custom loc
+seek_treatment = {
+
+	on_other_nation = no
+	on_own_nation = yes
+	
+	message = no
+	
+	sound = "event:/SFX/UI/Character/Generic/sfx_ui_character_scholar"
+	
+	potential_trigger = {
+		hidden:scope:target = {
+			is_alive = yes
+			NOT = { employer = { tag = REB } }
+			NOT = { employer = { tag = BAR } }
+			recoverable_ailments_trigger = yes
+		}
+	}
+	
+	allowed_trigger = {
+		scope:target = {
+			recoverable_ailments_trigger = yes
+			NOR = {
+				trigger_if = {
+					limit = {
+						employer = { is_republic = yes }
+					}
+					has_office = office_republic_physician
+				}
+				trigger_else_if = {
+					limit = {
+						employer = { is_monarchy = yes }
+					}
+					has_office = office_physician
+				}
+				trigger_else_if = {
+					limit = {
+						employer = { is_tribal = yes }
+					}
+					has_office = office_apothecary
+				}			
+				has_ambition = scheme_seek_treatment
+				custom_tooltip = {
+					text = untreatable_tt
+					has_variable = untreatable_flag
+				}
+			}
+		}
+		scope:actor = {
+			trigger_if = {
+				limit = {
+					is_republic = yes
+				}
+				NOT = {
+					office_is_empty = office_republic_physician
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					is_monarchy = yes
+				}
+				NOT = {
+					office_is_empty = office_physician
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					is_tribal = yes
+				}
+				NOT = {
+					office_is_empty = office_apothecary
+				}
+			}
+			scope:target = {
+				trigger_if = {
+					limit = { is_ruler = yes }
+					custom_tooltip = {
+						text = SEEK_TREATMENT_RULERWEALTH_TT
+						wealth >= inv_treatment_cost_svalue_char #variable cost see file inv_treatment_values
+					}
+				}
+				trigger_else = {
+					employer = { treasury >= inv_treatment_cost_svalue_country } #variable cost see file inv_treatment_values 
+				}
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = {
+				scope:target = {
+					is_ruler = yes
+				}
+			}
+			scope:target = {
+				add_gold = { 
+					value = inv_treatment_cost_svalue_char #variable cost see file inv_treatment_values
+					multiply = -1
+				}
+			}
+		}
+		else = {
+			scope:actor = {
+				add_treasury = {
+					value = inv_treatment_cost_svalue_country #variable cost see file inv_treatment_values
+					multiply = -1 
+				}
+			}
+		}
+		scope:target = {
+			clear_ambition_effect_ci = yes
+			set_variable = {
+				name = manually_sought_treatment
+			}
+			hidden_effect = { set_ambition = scheme_seek_treatment }
+			if = { 
+				limit = {
+					recoverable_ailments_trigger = yes
+				}
+				custom_tooltip = "get_treatable_disease_tooltip"
+			}
+			else = {
+				show_as_tooltip = { set_ambition = scheme_seek_treatment }
+			}
+		}
+	}
+	
+	ai_will_do = {
+		modifier = {
+			add = 100
+			trigger = {
+				is_ruler = yes
+			}
+		}	
+		#Invictus AI update so AI try to heal more important characters , children and his own family
+		modifier = {
+			add = 2
+			trigger = {
+				from_ruler_family = yes		
+			}
+		}
+		modifier = {
+			add = 3
+			trigger = {
+				age <= 15
+			}
+		}
+		modifier = {
+			add = 50
+			trigger = {
+				employer = { is_monarchy = yes}
+				OR = {
+					is_primary_heir = yes
+					this = employer.consort
+				}
+			}
+		}
+		modifier = {
+			add = 25
+			trigger = {
+				OR = {
+					finesse >= 11
+					charisma >= 11
+					martial >= 11
+					zeal >= 11
+				}		
+			}
+		}
+		modifier = {
+			add = 10
+			trigger = {
+				has_any_position = yes
+				OR = {
+					finesse >= 8
+					charisma >= 8
+					martial >= 8
+					zeal >= 8
+				}
+			}
+		}
+		modifier = {
+			factor = 0
+			trigger = {
+				is_ruler = no
+				OR = {
+					loyalty <= 33
+					health <= 25
+					age >= 60
+					employer = { has_monthly_balance < 1}
+					employer = { treasury <= 150 }
+				}
+			}
+		}
+		modifier = {
+			factor = 0.25
+			trigger = {
+				is_ruler = no 
+				OR = {
+					employer = { has_monthly_balance <= 5}
+					employer = { treasury <= 300 }
+					is_rival = employer.current_ruler
+					age >= 45
+					health <= 40
+					fertility <= 0
+				}
+			}
+		}
+	}
+}	

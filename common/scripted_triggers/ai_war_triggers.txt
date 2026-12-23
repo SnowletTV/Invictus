@@ -35,8 +35,9 @@ mercenary_can_be_recruited_by_ai = {
 
 # Scope is character
 # Country must be saved as scope:recruiting_country
+# mercenary_can_be_recruited_by_ai is checked once for all countries in ai_recruit_mercenaries
 ai_can_recruit_mercenary = {
-    mercenary_can_be_recruited_by_ai = yes
+    employer = c:MER
 
     # Check if mercenaries are in diplomatic range and are close enough so the AI can properly use them
     save_temporary_scope_as = mercenary_to_recruit
@@ -82,6 +83,41 @@ ai_can_recruit_mercenary_without_bribed = {
 
 # Country that recruits must be saved as scope:potential_employer
 ai_can_recruit_mercenary_in_territory = {
+    # Normally mercs are available by diplomatic range, but a proper check would be to compare distance from every
+    # province of the recruiting country, which is very expensive for such a frequently used trigger. Instead do a
+    # series of simpler checks which should give us a good enough result, as mercs don't need a super precise one.
+    OR = {
+        # First check if we own the territory, which is the easiest scenario
+        AND = {
+            exists = owner
+            owner = scope:potential_employer
+        }
+        AND = {
+            # If we don't, but there's still some owner, use fast native check if the owner is in range
+            OR = {
+                NOT = {
+                    exists = owner
+                }
+                owner = {
+                    in_diplomatic_range = scope:potential_employer
+                }
+            }
+            # Then check territory distance from governorships capitals, good coverage but not as many checks
+            save_temporary_scope_as = mercenary_territory
+            scope:potential_employer = {
+                any_governorships = {
+                    exists = capital_scope
+                    capital_scope = {
+                        distance_from = {
+                            province = scope:mercenary_territory
+                            value <= scope:potential_employer.diplomatic_range_svalue
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     # Prevent recruiting mercs in the enemy territory and spamming mercs on your own but occupied territories
     trigger_if = {
         limit = {
@@ -190,41 +226,6 @@ ai_can_recruit_mercenary_in_territory = {
         always = yes
     }
 
-    # Normally mercs are available by diplomatic range, but a proper check would be to compare distance from every
-    # province of the recruiting country, which is very expensive for such a frequently used trigger. Instead do a
-    # series of simpler checks which should give us a good enough result, as mercs don't need a super precise one.
-    OR = {
-        # First check if we own the territory, which is the easiest scenario
-        AND = {
-            exists = owner
-            owner = scope:potential_employer
-        }
-        AND = {
-            # If we don't, but there's still some owner, use fast native check if the owner is in range
-            OR = {
-                NOT = {
-                    exists = owner
-                }
-                owner = {
-                    in_diplomatic_range = scope:potential_employer
-                }
-            }
-            # Then check territory distance from governorships capitals, good coverage but not as many checks
-            save_temporary_scope_as = mercenary_territory
-            scope:potential_employer = {
-                any_governorships = {
-                    exists = capital_scope
-                    capital_scope = {
-                        distance_from = {
-                            province = scope:mercenary_territory
-                            value <= scope:potential_employer.diplomatic_range_svalue
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
     save_temporary_scope_as = mercenary_territory
     # Country is present in mercenary region or its neighbours with exceptions
     region = {

@@ -25,7 +25,6 @@ parisii_lutetia_mission = {
     }
 
     on_start = {
-        save_scope_as = paris_mission_scope
         start_mission_ai_effect = yes
         set_variable = { name = seine_forts_built value = 0 }
         if = {
@@ -48,19 +47,12 @@ parisii_lutetia_mission = {
             name = paris_mission_cooldown
             days = 7300
         }
-        remove_variable = ctl_envoy_dispatched
-        remove_variable = snn_envoy_dispatched
-        remove_variable = ebv_envoy_dispatched
-        remove_variable = lxv_envoy_dispatched
-        remove_variable = ebv_target_var
-        remove_variable = lxv_target_var
-        remove_variable = belgoi_summons_dispatched
-        parisii_clear_old_guard_discontent_effect = yes
+        parisii_mission_cleanup_effect = yes
     }
 
     on_completion = {
         complete_mission_effect = yes
-        parisii_clear_old_guard_discontent_effect = yes
+        parisii_mission_cleanup_effect = yes
     }
 
 # =========================================================================
@@ -146,7 +138,7 @@ parisii_lutetia_mission = {
     parisii_lutetia_task_2 = {
         icon = "task_diplomatic"
         requires = { parisii_lutetia_task_1 }
-        duration = 30
+        duration = 40
         highlight = {
             scope:province = {
                 province_id = 2450
@@ -162,7 +154,6 @@ parisii_lutetia_mission = {
         
         bypass = {
             OR = {
-                NOT = { exists = c:CTL }
                 c:CTL = { has_land = no }
                 tag = CTL
                 AND = {
@@ -171,12 +162,8 @@ parisii_lutetia_mission = {
                 }
                 AND = {
                     c:CTL = {
-                        is_subject = yes
-                        NOR = {
-                            is_subject_type = vassal_tribe
-                            is_subject_type = tributary
-                            is_subject_of = root
-                        }
+                        parisii_open_to_envoys_trigger = no
+                        NOT = { is_subject_of = root }
                     }
                     NOT = { has_variable = ctl_envoy_dispatched }
                 }
@@ -192,6 +179,8 @@ parisii_lutetia_mission = {
             remove_variable = ctl_envoy_dispatched
             show_as_tooltip = {
                 custom_tooltip = me_parisii_ctl_unification_tt
+                custom_tooltip = me_parisii.3.offer.tt
+                make_subject = { target = c:CTL type = feudatory }
                 current_ruler = { add_popularity = 10 }
                 area:suaeuconia_area = { add_provincial_claim_effect = yes }
             }
@@ -203,7 +192,7 @@ parisii_lutetia_mission = {
     parisii_lutetia_task_2b = {
         icon = "task_expansion"
         requires = { parisii_lutetia_task_2 }
-        duration = 30
+        duration = 40
         highlight = {
             scope:province = {
                 province_id = 2448
@@ -219,7 +208,6 @@ parisii_lutetia_mission = {
         
         bypass = {
             OR = {
-                NOT = { exists = c:SNN }
                 c:SNN = { has_land = no }
                 tag = SNN
                 AND = {
@@ -228,12 +216,8 @@ parisii_lutetia_mission = {
                 }
                 AND = {
                     c:SNN = {
-                        is_subject = yes
-                        NOR = {
-                            is_subject_type = vassal_tribe
-                            is_subject_type = tributary
-                            is_subject_of = root
-                        }
+                        parisii_open_to_envoys_trigger = no
+                        NOT = { is_subject_of = root }
                     }
                     NOT = { has_variable = snn_envoy_dispatched }
                 }
@@ -242,19 +226,23 @@ parisii_lutetia_mission = {
         
         on_start = {
             set_variable = snn_envoy_dispatched
-            # Accord modifiers are applied directly upon Catalaunian acceptance in me_parisii.6.
             trigger_event = { id = me_parisii.56 }
         }
 
         on_completion = {
             remove_variable = snn_envoy_dispatched
             custom_tooltip = me_parisii_sennonian_unification_tt
+            custom_tooltip = me_parisii_if_accepted_tt
             show_as_tooltip = {
+                make_subject = { target = c:SNN type = feudatory }
                 add_political_influence = 20
                 current_ruler = { add_popularity = 15 }
                 area:senonia_area = { add_provincial_claim_effect = yes }
             }
-            trigger_event = { id = me_parisii.44 }
+            if = {
+                limit = { c:SNN = { is_subject_of = root } }
+                trigger_event = { id = me_parisii.44 }
+            }
         }
     }
 
@@ -378,6 +366,7 @@ parisii_lutetia_mission = {
                     }
                     create_state_pop = slaves
                 }
+                add_country_modifier = { name = dortenco_building_stone }
             }
             trigger_event = { id = me_parisii.43 }
         }
@@ -581,22 +570,24 @@ parisii_lutetia_mission = {
         allow = {
             treasury >= 30
             OR = {
-                owns_or_subject_owns = 2487
-                owns_or_subject_owns = 2490
-            }
-            OR = {
-                p:2487 = {
-                    has_city_status = no
-                    OR = {
-                        has_building = hill_fort
-                        has_building = latifundia_building
+                AND = {
+                    owns_or_subject_owns = 2487
+                    p:2487 = {
+                        has_city_status = no
+                        OR = {
+                            has_building = hill_fort
+                            has_building = latifundia_building
+                        }
                     }
                 }
-                p:2490 = {
-                    has_city_status = no
-                    OR = {
-                        has_building = hill_fort
-                        has_building = latifundia_building
+                AND = {
+                    owns_or_subject_owns = 2490
+                    p:2490 = {
+                        has_city_status = no
+                        OR = {
+                            has_building = hill_fort
+                            has_building = latifundia_building
+                        }
                     }
                 }
             }
@@ -701,10 +692,7 @@ parisii_lutetia_mission = {
             }
             else_if = {
                 limit = { has_variable = parisii_old_guard_appeased }
-                add_stability = 5
-                current_ruler = { add_popularity = 10 }
-                add_political_influence = 15
-                parisii_clear_old_guard_discontent_effect = yes
+                custom_tooltip = appease_old_guard_success_tt
             }
             else = {
                 custom_tooltip = pacify_old_guard_pending_tt
@@ -772,17 +760,6 @@ parisii_lutetia_mission = {
                 }
                 add_political_influence = 10
             }
-            if = {
-                limit = {
-                    p:2473.owner = { NOT = { this = root } }
-                }
-                p:2473.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
-                }
-            }
             trigger_event = { id = me_parisii.28 }
         }
     }
@@ -807,12 +784,11 @@ parisii_lutetia_mission = {
             treasury >= 30
         }
         on_start = {
-            set_variable = ebv_envoy_dispatched
             trigger_event = { id = me_parisii.64 }
         }
         on_completion = {
-            remove_variable = ebv_envoy_dispatched
             custom_tooltip = me_parisii_ebv_unification_tt
+            custom_tooltip = me_parisii_if_accepted_tt
             show_as_tooltip = {
                 add_political_influence = 15
                 current_ruler = { add_popularity = 10 }
@@ -839,12 +815,11 @@ parisii_lutetia_mission = {
             treasury >= 35
         }
         on_start = {
-            set_variable = lxv_envoy_dispatched
             trigger_event = { id = me_parisii.66 }
         }
         on_completion = {
-            remove_variable = lxv_envoy_dispatched
             custom_tooltip = me_parisii_lxv_unification_tt
+            custom_tooltip = me_parisii_if_accepted_tt
             show_as_tooltip = {
                 current_ruler = { add_popularity = 10 }
             }
@@ -869,20 +844,16 @@ parisii_lutetia_mission = {
         }
         on_completion = {
             show_as_tooltip = {
+                if = {
+                    limit = { p:2468 = { has_building = fortress_building } }
+                    add_treasury = -25
+                }
+                else = {
+                    add_treasury = -50
+                    p:2468 = { add_building_level = fortress_building }
+                }
                 p:2468 = {
-                    add_building_level = fortress_building
                     add_permanent_province_modifier = { name = parisii_protected_trade_hub }
-                }
-            }
-            if = {
-                limit = {
-                    p:2468.owner = { NOT = { this = root } }
-                }
-                p:2468.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
                 }
             }
             p:2468 = { save_scope_as = fortified_crossing_scope }
@@ -908,27 +879,11 @@ parisii_lutetia_mission = {
                 OR = {
                     AND = {
                         owns_or_subject_owns = 2218
-                        p:2218 = {
-                            OR = {
-                                has_building = latifundia_building
-                                has_building = hill_fort
-                                has_building = local_forum_building
-                                has_building = barracks_building
-                                has_city_status = yes
-                            }
-                        }
+                        p:2218 = { parisii_timber_site_trigger = yes }
                     }
                     AND = {
                         owns_or_subject_owns = 2223
-                        p:2223 = {
-                            OR = {
-                                has_building = latifundia_building
-                                has_building = hill_fort
-                                has_building = local_forum_building
-                                has_building = barracks_building
-                                has_city_status = yes
-                            }
-                        }
+                        p:2223 = { parisii_timber_site_trigger = yes }
                     }
                 }
             }
@@ -938,30 +893,6 @@ parisii_lutetia_mission = {
             show_as_tooltip = {
                 add_treasury = -30
                 custom_tooltip = aulercian_timber_reward_preview_tt
-            }
-            if = {
-                limit = {
-                    owns_or_subject_owns = 2218
-                    p:2218.owner = { NOT = { this = root } }
-                }
-                p:2218.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
-                }
-            }
-            if = {
-                limit = {
-                    owns_or_subject_owns = 2223
-                    p:2223.owner = { NOT = { this = root } }
-                }
-                p:2223.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
-                }
             }
             trigger_event = { id = me_parisii.67 }
         }
@@ -1002,8 +933,9 @@ parisii_lutetia_mission = {
             custom_tooltip = {
                 text = channel_salt_access_tt
                 OR = {
-                    p:2470 = {
-                        state = {
+                    AND = {
+                        owns_or_subject_owns = 2470
+                        p:2470.state = {
                             any_state_province = {
                                 OR = {
                                     trade_goods = salt
@@ -1012,8 +944,9 @@ parisii_lutetia_mission = {
                             }
                         }
                     }
-                    p:2471 = {
-                        state = {
+                    AND = {
+                        owns_or_subject_owns = 2471
+                        p:2471.state = {
                             any_state_province = {
                                 OR = {
                                     trade_goods = salt
@@ -1030,7 +963,13 @@ parisii_lutetia_mission = {
             show_as_tooltip = {
                 add_treasury = -30
                 if = {
-                    limit = { owns_or_subject_owns = 2470 }
+                    limit = {
+                        owns_or_subject_owns = 2470
+                        p:2470 = {
+                            has_city_status = no
+                            has_building = basic_settlement_infratructure_building
+                        }
+                    }
                     p:2470 = {
                         add_permanent_province_modifier = {
                             name = channel_cured_fisheries
@@ -1042,30 +981,6 @@ parisii_lutetia_mission = {
                         add_permanent_province_modifier = {
                             name = channel_cured_fisheries
                         }
-                    }
-                }
-            }
-            if = {
-                limit = {
-                    owns_or_subject_owns = 2470
-                    p:2470.owner = { NOT = { this = root } }
-                }
-                p:2470.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
-                }
-            }
-            if = {
-                limit = {
-                    owns_or_subject_owns = 2471
-                    p:2471.owner = { NOT = { this = root } }
-                }
-                p:2471.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
                     }
                 }
             }
@@ -1104,32 +1019,21 @@ parisii_lutetia_mission = {
         on_completion = {
             show_as_tooltip = {
                 if = {
-                    limit = { p:2442 = { has_city_status = yes } }
-                    add_1_free_province_investments = yes
-                    p:2442 = {
-                        add_permanent_province_modifier = {
-                            name = gisacon_sacred_assembly
-                        }
-                        create_state_pop = freemen
-                    }
-                    add_country_modifier = {
-                        name = gisacon_divine_patronage
-                    }
-                }
-                else = {
+                    limit = { p:2442 = { has_city_status = no } }
+                    add_treasury = -150
                     p:2442 = { set_city_status = city }
                 }
-            }
-            if = {
-                limit = {
-                    p:2442.owner = { NOT = { this = root } }
+                else = {
+                    add_treasury = -40
+                    add_political_influence = -20
+                    add_1_free_province_investments = yes
                 }
-                p:2442.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
+                p:2442 = {
+                    add_permanent_province_modifier = { name = gisacon_sacred_assembly }
+                    create_state_pop = freemen
                 }
+                add_country_modifier = { name = gisacon_divine_patronage }
+                current_ruler = { add_popularity = 15 }
             }
             trigger_event = { id = me_parisii.69 }
         }
@@ -1218,8 +1122,15 @@ parisii_lutetia_mission = {
         }
         on_completion = {
             show_as_tooltip = {
+                if = {
+                    limit = { p:2448 = { has_building = fortress_building } }
+                    add_treasury = -25
+                }
+                else = {
+                    add_treasury = -50
+                    p:2448 = { add_building_level = fortress_building }
+                }
                 p:2448 = {
-                    add_building_level = fortress_building
                     add_permanent_province_modifier = { name = parisii_protected_trade_hub }
                 }
                 area:lingonia_area = { add_provincial_claim_effect = yes }
@@ -1314,10 +1225,6 @@ parisii_lutetia_mission = {
         on_completion = {
             show_as_tooltip = {
                 p:2488 = {
-                    if = {
-                        limit = { has_province_modifier = gallic_cheesemakers }
-                        remove_province_modifier = gallic_cheesemakers
-                    }
                     set_trade_goods = horses
                     add_permanent_province_modifier = {
                         name = agedincum_cavalry_depot
@@ -1386,8 +1293,15 @@ parisii_lutetia_mission = {
         }
         on_completion = {
             show_as_tooltip = {
+                if = {
+                    limit = { p:2450 = { has_building = fortress_building } }
+                    add_treasury = -25
+                }
+                else = {
+                    add_treasury = -50
+                    p:2450 = { add_building_level = fortress_building }
+                }
                 p:2450 = {
-                    add_building_level = fortress_building
                     add_permanent_province_modifier = { name = parisii_protected_trade_hub }
                 }
                 area:suaeuconia_area = { add_provincial_claim_effect = yes }
@@ -1519,14 +1433,6 @@ parisii_lutetia_mission = {
                 }
                 area:allobrogia_area = { add_provincial_claim_effect = yes }
             }
-            if = {
-                limit = { p:2475 = { has_province_modifier = seine_river_tolls } }
-                p:2475 = { remove_province_modifier = seine_river_tolls }
-            }
-            if = {
-                limit = { has_country_modifier = seine_tolls_concession }
-                remove_country_modifier = seine_tolls_concession
-            }
             trigger_event = { id = me_parisii.19 }
         }
     }
@@ -1560,22 +1466,6 @@ parisii_lutetia_mission = {
                 }
                 custom_tooltip = parisii_lutetia_task_r4_expansion_tt
                 add_treasury = 30
-            }
-            if = {
-                limit = { owns_or_subject_owns = 2483 }
-                p:2483 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
-            }
-            if = {
-                limit = { owns_or_subject_owns = 2444 }
-                p:2444 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
-            }
-            if = {
-                limit = { owns_or_subject_owns = 2482 }
-                p:2482 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
-            }
-            if = {
-                limit = { owns_or_subject_owns = 2447 }
-                p:2447 = { add_permanent_province_modifier = { name = parisian_market_gardens } }
             }
             trigger_event = { id = me_parisii.27 }
         }
@@ -1669,11 +1559,7 @@ parisii_lutetia_mission = {
                 limit = { is_ai = no }
                 custom_tooltip = {
                     text = sekuana_pantheon_req_tt
-                    any_pantheon_deity = {
-                        OR = {
-                            this = deity:omen_sekuana
-                        }
-                    }
+                    has_deity_in_pantheon = deity:omen_sekuana
                 }
             }
         }
@@ -1683,6 +1569,7 @@ parisii_lutetia_mission = {
                     add_zeal = 3
                 }
                 custom_tooltip = me_parisii.15.a.tt
+                add_treasury = -50
                 add_innovation = 1
                 p:2440 = {
                     add_building_level = aqueduct_building
@@ -1694,9 +1581,6 @@ parisii_lutetia_mission = {
                 }
                 area:celtica_orientalis_area = { add_provincial_claim_effect = yes }
                 area:sequania_area = { add_provincial_claim_effect = yes }
-            }
-            p:2440.state = {
-                set_state_capital = p:2440
             }
             trigger_event = { id = me_parisii.15 }
         }
@@ -1757,23 +1641,13 @@ parisii_lutetia_mission = {
         on_completion = {
             show_as_tooltip = {
                 p:2435 = {
+                    set_trade_goods = wine
                     add_permanent_province_modifier = {
                         name = cote_dor_vineyards
                     }
                     create_state_pop = slaves
                 }
                 current_ruler.family = { add_prestige = 10 }
-            }
-            if = {
-                limit = {
-                    p:2435.owner = { NOT = { this = root } }
-                }
-                p:2435.owner = {
-                    add_opinion = {
-                        modifier = opinion_overlord_gift
-                        target = root
-                    }
-                }
             }
             trigger_event = { id = me_parisii.38 }
         }
@@ -1825,39 +1699,17 @@ parisii_lutetia_mission = {
             custom_tooltip = {
                 text = me_parisii_belgae_bypass_tt
                 NOT = { has_variable = belgoi_summons_dispatched }
-                AND = {
-                    OR = {
-                        c:SSS = { has_land = no }
-                        c:SSS = { is_subject_of = root }
-                    }
-                    OR = {
-                        c:VCL = { has_land = no }
-                        c:VCL = { is_subject_of = root }
-                    }
-                    OR = {
-                        c:RMI = { has_land = no }
-                        c:RMI = { is_subject_of = root }
-                    }
-                    OR = {
-                        c:BLV = { has_land = no }
-                        c:BLV = { is_subject_of = root }
-                    }
-                    OR = {
-                        c:CLT = { has_land = no }
-                        c:CLT = { is_subject_of = root }
-                    }
-                    trigger_if = {
-                        limit = {
-                            OR = {
-                                has_variable = morinia_summons_sent
-                                c:VCL = { is_subject_of = root }
-                                owns_or_subject_owns = 2443
-                            }
-                        }
+                parisii_belgoi_subdued_trigger = yes
+                trigger_if = {
+                    limit = {
                         OR = {
-                            c:MRN = { has_land = no }
-                            c:MRN = { is_subject_of = root }
+                            c:VCL = { is_subject_of = root }
+                            owns_or_subject_owns = 2443
                         }
+                    }
+                    OR = {
+                        c:MRN = { has_land = no }
+                        c:MRN = { is_subject_of = root }
                     }
                 }
             }
@@ -1882,6 +1734,7 @@ parisii_lutetia_mission = {
             else = {
                 trigger_event = { id = me_parisii.70 }
             }
+            remove_variable = at_least_one_belgoi_defied
         }
     }
 
@@ -1913,26 +1766,7 @@ parisii_lutetia_mission = {
             }
             custom_tooltip = {
                 text = northern_marches_pacified_tt
-                OR = {
-                    c:SSS = { has_land = no }
-                    c:SSS = { is_subject_of = root }
-                }
-                OR = {
-                    c:VCL = { has_land = no }
-                    c:VCL = { is_subject_of = root }
-                }
-                OR = {
-                    c:RMI = { has_land = no }
-                    c:RMI = { is_subject_of = root }
-                }
-                OR = {
-                    c:BLV = { has_land = no }
-                    c:BLV = { is_subject_of = root }
-                }
-                OR = {
-                    c:CLT = { has_land = no }
-                    c:CLT = { is_subject_of = root }
-                }
+                parisii_belgoi_subdued_trigger = yes
                 trigger_if = {
                     limit = {
                         has_variable = morinia_summons_sent
@@ -1945,10 +1779,7 @@ parisii_lutetia_mission = {
             }
         }
         on_completion = {
-            if = {
-                limit = { has_variable = morinia_summons_sent }
-                remove_variable = morinia_summons_sent
-            }
+            remove_variable = morinia_summons_sent
             show_as_tooltip = {
                 add_political_influence = 15
                 current_ruler = { add_popularity = 10 }
@@ -1972,30 +1803,6 @@ parisii_lutetia_mission = {
             custom_tooltip = {
                 text = "lutetia_confederation_req_tt"
                 owns = 2475
-            }
-            custom_tooltip = {
-                text = "subdue_old_guard_tt" 
-                OR = {
-                    has_variable = parisii_old_guard_appeased
-                    has_variable = parisii_old_guard_defeated
-                    AND = {
-                        has_variable = parisii_old_guard_revolt_fired
-                        war = no
-                        NOT = {
-                            any_country = {
-                                exists = yes
-                                has_variable = is_parisii_old_guard_revolt
-                            }
-                        }
-                    }
-                }
-            }
-            custom_tooltip = {
-                text = "satellite_oppidum_charter_req_tt"
-                has_completed_mission_task = parisii_lutetia_task_melun_city
-                has_completed_mission_task = parisii_lutetia_task_agedincum_city
-                has_completed_mission_task = parisii_lutetia_task_catalaunum_city
-                has_completed_mission_task = parisii_lutetia_task_gisacon
             }
             trigger_if = {
                 limit = { is_tribal = yes }
@@ -2032,7 +1839,10 @@ parisii_lutetia_mission = {
                 add_innovation = 4
                 add_political_influence = 120
                 add_treasury = 150
-                change_government = tribal_federation
+                if = {
+                    limit = { is_tribal = yes }
+                    change_government = tribal_federation
+                }
                 p:2475 = {
                     add_permanent_province_modifier = {
                         name = seine_confederation_capital

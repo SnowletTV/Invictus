@@ -1,48 +1,112 @@
-﻿# =========================================================================
-# PARISII MISSION SCRIPTED EFFECTS (OLD GUARD DISCONTENT SYSTEM)
-# =========================================================================
-
-# Syncs clamped old_guard_discontent (-5 to 10) with rural hinterland modifiers.
+# Parisii mission scripted effects (Brogi discontent system)
 parisii_sync_old_guard_discontent_effect = {
 	if = {
-		limit = { var:old_guard_discontent > 10 }
-		set_variable = { name = old_guard_discontent value = 10 }
-	}
-	else_if = {
-		limit = { var:old_guard_discontent < -5 }
-		set_variable = { name = old_guard_discontent value = -5 }
-	}
-	parisii_remove_old_guard_modifiers_effect = yes
-	if = {
-		limit = { var:old_guard_discontent >= 6 }
-		every_owned_province = {
-			limit = { parisii_old_guard_hinterland_trigger = yes }
-			add_permanent_province_modifier = { name = old_guard_restlessness }
-		}
-	}
-	else_if = {
-		limit = { var:old_guard_discontent >= 4 }
-		every_owned_province = {
-			limit = { parisii_old_guard_hinterland_trigger = yes }
-			add_permanent_province_modifier = { name = old_guard_grumbling }
-		}
-	}
-}
-
-parisii_remove_old_guard_modifiers_effect = {
-	every_owned_province = {
 		limit = {
-			OR = {
-				has_province_modifier = old_guard_grumbling
-				has_province_modifier = old_guard_restlessness
+			has_variable = old_guard_discontent
+			NOT = { has_variable = parisii_old_guard_revolt_fired }
+			NOT = { has_variable = parisii_old_guard_appeased }
+			NOT = { has_variable = parisii_old_guard_defeated }
+		}
+		if = {
+			limit = { var:old_guard_discontent > 10 }
+			set_variable = { name = old_guard_discontent value = 10 }
+		}
+		else_if = {
+			limit = { var:old_guard_discontent < -5 }
+			set_variable = { name = old_guard_discontent value = -5 }
+		}
+
+		if = {
+			limit = { var:old_guard_discontent >= 6 }
+			every_owned_province = {
+				limit = {
+					has_city_status = no
+					NOT = { province_id = 2475 }
+					OR = {
+						is_in_area = parisia_area
+						is_in_area = senonia_area
+						province_id = 2486
+						province_id = 2487
+						province_id = 2489
+						province_id = 2490
+						province_id = 2491
+					}
+				}
+				if = {
+					limit = { has_province_modifier = old_guard_grumbling }
+					remove_province_modifier = old_guard_grumbling
+				}
+				if = {
+					limit = { NOT = { has_province_modifier = old_guard_restlessness } }
+					add_permanent_province_modifier = { name = old_guard_restlessness }
+				}
 			}
 		}
-		remove_province_modifier = old_guard_grumbling
-		remove_province_modifier = old_guard_restlessness
+		else_if = {
+			limit = { var:old_guard_discontent >= 4 }
+			every_owned_province = {
+				limit = {
+					has_city_status = no
+					NOT = { province_id = 2475 }
+					OR = {
+						is_in_area = parisia_area
+						is_in_area = senonia_area
+						province_id = 2486
+						province_id = 2487
+						province_id = 2489
+						province_id = 2490
+						province_id = 2491
+					}
+				}
+				if = {
+					limit = { has_province_modifier = old_guard_restlessness }
+					remove_province_modifier = old_guard_restlessness
+				}
+				if = {
+					limit = { NOT = { has_province_modifier = old_guard_grumbling } }
+					add_permanent_province_modifier = { name = old_guard_grumbling }
+				}
+			}
+		}
+		else = {
+			every_owned_province = {
+				limit = {
+					OR = {
+						has_province_modifier = old_guard_grumbling
+						has_province_modifier = old_guard_restlessness
+					}
+				}
+				if = {
+					limit = { has_province_modifier = old_guard_grumbling }
+					remove_province_modifier = old_guard_grumbling
+				}
+				if = {
+					limit = { has_province_modifier = old_guard_restlessness }
+					remove_province_modifier = old_guard_restlessness
+				}
+			}
+		}
+
+		every_owned_province = {
+			limit = {
+				has_city_status = yes
+				OR = {
+					has_province_modifier = old_guard_grumbling
+					has_province_modifier = old_guard_restlessness
+				}
+			}
+			if = {
+				limit = { has_province_modifier = old_guard_grumbling }
+				remove_province_modifier = old_guard_grumbling
+			}
+			if = {
+				limit = { has_province_modifier = old_guard_restlessness }
+				remove_province_modifier = old_guard_restlessness
+			}
+		}
 	}
 }
 
-# Raises old_guard_discontent only while the tracking metric exists and crisis is unresolved.
 parisii_add_old_guard_discontent_effect = {
 	if = {
 		limit = {
@@ -57,7 +121,6 @@ parisii_add_old_guard_discontent_effect = {
 	}
 }
 
-# Lowers old_guard_discontent only while the tracking metric exists and crisis is unresolved.
 parisii_sub_old_guard_discontent_effect = {
 	if = {
 		limit = {
@@ -72,7 +135,7 @@ parisii_sub_old_guard_discontent_effect = {
 	}
 }
 
-# Task 5 start snapshot: credits council powers, low centralization (<40), and hinterland hill forts.
+# Task 5 starting checks
 parisii_snapshot_old_guard_discontent_effect = {
 	if = {
 		limit = { has_law = increased_council_powers }
@@ -114,21 +177,51 @@ parisii_old_guard_standing_tooltip_effect = {
 	}
 }
 
-# Completely deletes the Old Guard discontent variable and any remaining rural restlessness modifiers.
+parisii_remove_old_guard_modifiers_effect = {
+	every_province = {
+		limit = {
+			OR = {
+				has_province_modifier = old_guard_grumbling
+				has_province_modifier = old_guard_restlessness
+			}
+		}
+		remove_province_modifier = old_guard_grumbling
+		remove_province_modifier = old_guard_restlessness
+	}
+}
+
+# Clears all Brogi discontent variables/restlessness modifiers everywhere
 parisii_clear_old_guard_discontent_effect = {
 	remove_variable = old_guard_discontent
 	parisii_remove_old_guard_modifiers_effect = yes
 }
 
 parisii_mission_cleanup_effect = {
+	remove_variable = seine_forts_built
 	remove_variable = ctl_envoy_dispatched
 	remove_variable = snn_envoy_dispatched
+	remove_variable = ebv_envoy_dispatched
+	remove_variable = lxv_envoy_dispatched
+	remove_variable = ebv_target_var
+	remove_variable = lxv_target_var
 	remove_variable = belgoi_summons_dispatched
+	remove_variable = snn_stipends_offered_long
+	remove_variable = snn_stipends_offered_short
+	remove_variable = promised_sennonian_family_assurances
+	remove_variable = refused_sennonian_assurances
+	remove_variable = ctl_accord_tolls_offered
+	remove_variable = ctl_accord_routes_offered
+	remove_variable = ctl_refused_trade_privilege
+	remove_variable = ebv_hostile_approach
+	remove_variable = lxv_hostile_approach
+	remove_variable = ebv_generous_offer
+	remove_variable = lxv_generous_offer
 	remove_variable = morinia_summons_sent
 	remove_variable = at_least_one_belgoi_defied
 	remove_variable = CTL_bolster_OldGuard
 	remove_variable = SNN_bolster_OldGuard
 	remove_variable = dispossessed_sennonian_noble_var
+	remove_variable = traditionalist_spokesperson_var
 	parisii_clear_old_guard_discontent_effect = yes
 }
 

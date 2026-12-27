@@ -8,9 +8,9 @@ me_macedon_1_legacy.1 = {                          # Antipatros' Legacy - START
     left_portrait = current_ruler
     left_portrait  = char:9
     left_portrait = char:287
-    right_portrait = char:288
-    right_portrait = char:289
-    right_portrait = char:290
+    right_portrait = char:39
+    right_portrait = char:521
+    right_portrait = char:570
 
     trigger = { 
         has_dlc = "Heirs of Alexander"
@@ -121,7 +121,7 @@ me_macedon_1_legacy.11 = {                            # Dominate Epirus - END
                     duration = -1
                 }
             }
-    	}
+        }
     }
 }
 
@@ -306,7 +306,10 @@ me_macedon_1_legacy.22 = {                            # Paionia Makedonias - END
                     scope:paeonia_scope = { is_subject_of = ROOT }
                 }
                 release_subject = scope:paeonia_scope
-                scope:paeonia_scope = { change_government = despotic_monarchy }
+                scope:paeonia_scope = {
+                    change_government = despotic_monarchy
+			        switch_government_type_event_clearup_effect = yes
+                }
                 make_subject = {
                     target = scope:paeonia_scope
                     type = feudatory
@@ -321,7 +324,10 @@ me_macedon_1_legacy.22 = {                            # Paionia Makedonias - END
                     scope:maedia_scope = { is_subject_of = ROOT }
                 }
                 release_subject = scope:maedia_scope
-                scope:maedia_scope = { change_government = despotic_monarchy }
+                scope:maedia_scope = {
+                    change_government = despotic_monarchy
+                    switch_government_type_event_clearup_effect = yes
+                }
                 make_subject = {
                     target = scope:maedia_scope
                     type = feudatory
@@ -530,10 +536,8 @@ me_macedon_1_legacy.32 = {                            # Agrianian Recruits - END
         has_land = yes
     }
 
-    immediate = { custom_tooltip = me_macedon_1_legacy.32.tt }
-
-    option = {      
-        name = me_macedon_1_legacy.32.a
+    immediate = {
+        custom_tooltip = me_macedon_1_legacy.32.tt
         random_unit = {
             limit = { legion = ROOT.capital_scope.governorship.legion }
             add_unit_modifier = {
@@ -541,6 +545,86 @@ me_macedon_1_legacy.32 = {                            # Agrianian Recruits - END
                 duration = -1
             }
         }
+
+    }
+
+    option = {      
+        name = me_macedon_1_legacy.32.a
+         trigger = {
+            NOT = {
+                c:SDI = { 
+                    has_land = yes
+                    is_ai = yes
+                    OR = {
+                        is_subject = no
+                        overlord = root
+                    }
+                }
+            }
+        }
+    }
+
+    option = {      
+        name = me_macedon_1_legacy.32.b
+         trigger = {
+            c:SDI = { 
+                has_land = yes
+                is_ai = yes
+                OR = {
+                    is_subject = no
+                    overlord = root
+                }
+            }
+        }
+        hidden_effect = {
+            if = {
+                limit = {
+                    c:SDI = { 
+                        is_subject = yes
+                    }
+                }
+                c:SDI.overlord = { release_subject = c:SDI }
+            }                
+        }
+        add_political_influence = -15
+        c:SDI = {
+            change_government = despotic_monarchy
+			switch_government_type_event_clearup_effect = yes
+        }
+        make_subject = {
+            target = c:SDI
+            type = feudatory
+        }
+        ai_chance = { factor = 40 }
+    }
+
+    option = {      
+        name = me_macedon_1_legacy.32.c
+         trigger = {
+            c:SDI = { 
+                has_land = yes
+                is_ai = yes
+                OR = {
+                    is_subject = no
+                    overlord = root
+                }
+            }
+        }
+        hidden_effect = {
+            if = {
+                limit = {
+                    c:SDI = { 
+                        is_subject = yes
+                    }
+                }
+                c:SDI.overlord = { release_subject = c:SDI }
+            }                
+        }
+        make_subject = {
+            target = c:SDI
+            type = vassal_tribe
+        }
+        ai_chance = { factor = 60 }
     }
 }
 
@@ -1018,15 +1102,17 @@ me_macedon_1_legacy.66 = {                            # League of Korinthos - PL
         set_capital = p:418
         if = {
             limit = {
+                exists = overlord
                 NOT = { is_subject_type = feudatory }
             }
             hidden_effect = {
-                overlord = { release_subject = ROOT }
+                overlord = { save_scope_as = mac_01_6_former_overlord_scope }
+                scope:mac_01_6_former_overlord_scope = { release_subject = ROOT }
             }
-            overlord = {
+            scope:mac_01_6_former_overlord_scope = {
                 make_subject = {
                     type = feudatory
-                    target = scope:mac_01_6_corinth_scope
+                    target = ROOT
                 }
             }
         }
@@ -1133,7 +1219,10 @@ me_macedon_1_legacy.72 = {                            # Athenian Machinations - 
                     type = feudatory
                 }
             }
-            custom_tooltip = me_macedon_1_legacy.75.at
+            if = {
+                limit = { exists = scope:old_overlord }
+                custom_tooltip = me_macedon_1_legacy.75.at
+            }
         }
         else = {
             show_as_tooltip = {
@@ -1573,7 +1662,10 @@ me_macedon_1_legacy.75 = {                            # Athenian Machinations - 
                 custom_tooltip = me_macedon_1_legacy.74.at
             }
             custom_tooltip = me_macedon_1_legacy.75.tt
-            custom_tooltip = me_macedon_1_legacy.75.at
+            if = {
+                limit = { exists = scope:old_overlord }
+                custom_tooltip = me_macedon_1_legacy.75.at
+            }
         }
         else = {
             show_as_tooltip = {
@@ -1869,15 +1961,25 @@ me_macedon_1_legacy.92 = {                            # Thessalian Fetter - END
         p:391 = {
             if = {
                 limit = { has_city_status = no }
-                found_city_effect = yes
+                add_province_modifier = {
+                    name = founding_city_in_progress
+                    duration = 730
+                }
+                trigger_event = {
+                    id = state_improvement.6
+                    days = 730
+                }
             }
             while = {
-                limit = { num_of_fortress_building < 2 }
+                count = 2
                 if = {
-                    limit = { free_building_slots < 1 }
-                    destroy_building_effect = yes
+                    limit = { num_of_fortress_building < 2 }
+                    if = {
+                        limit = { free_building_slots < 1 }
+                        destroy_building_effect = yes
+                    }
+                    add_building_level = fortress_building
                 }
-                add_building_level = fortress_building
             }
             add_permanent_province_modifier = { name = me_mac_01_9_pmod }
             if = {

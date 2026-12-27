@@ -1,11 +1,10 @@
-version="1.10"
+version="1.13.0.0"
 tags={
 	"Overhaul"
 	"Total Conversions"
 }
-name="Imperator: Invictus"
+name="Invictus DEV"
 dependencies={
 	"2.0 Better UI"
 }
-supported_version="2.*"
-remote_file_id="2532715348"
+supported_version="2.0.*"

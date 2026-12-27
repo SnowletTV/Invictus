@@ -11,6 +11,15 @@ cappadocia_event.1 = { # eumenes' kids start rebellion
 	right_portrait = char:431 # Eumenes
 	right_portrait = char:432 # Artonis
 
+	trigger = {
+		OR = {
+			char:432 = { is_alive = yes }
+			char:433 = { is_alive = yes }
+			char:434 = { is_alive = yes }
+			char:435 = { is_alive = yes }
+		}
+	}
+
 	immediate = {
 		custom_tooltip = eumenes_heirs_rise_up_tt
 		hidden_effect = {
@@ -412,6 +421,7 @@ cappadocia_event.7 = { # Ariarathes tries to seize the throne
 					change_country_color = ariarathid_color
 					change_country_flag = ARI_FLAG
 					change_country_tag = ARI
+					change_government = aristocratic_monarchy
 					set_global_variable = {
                         name = ARI_tag
                         value = p:1893.owner
@@ -500,6 +510,23 @@ cappadocia_event.7 = { # Ariarathes tries to seize the throne
 		declare_war_with_wargoal = { # should call overlord in
 			target = scope:ariarathes_rebellion_scope
 			war_goal = imperial_conquest_wargoal
+		}
+		hidden_effect = {
+			set_variable = {
+				name = ariarathid_war_watch
+				days = 1825
+			}
+			if = {
+				limit = { is_subject = yes }
+				set_variable = {
+					name = ariarathid_war_overlord
+					value = overlord
+				}
+			}
+			trigger_event = {
+				id = cappadocia_event.128
+				days = 14
+			}
 		}
 	}
 
@@ -660,7 +687,7 @@ cappadocia_event.11 = { # change subject type to no longer be integrateable
 			release_subject = c:CAP
 			make_subject = { 
 				target = c:CAP
-				type = subject_colony
+				type = march
 			}
 		}
 		set_variable = {
@@ -1035,7 +1062,7 @@ cappadocia_event.18 = { # mil ping back
 			culture = root.overlord.culture
 			religion = root.overlord.religion
 			female = no
-			add_martial = 8
+			add_martial = 4
 			add_trait = original_thinker
 		}
 	}
@@ -1423,6 +1450,7 @@ cappadocia_event.25 = { # bribe first governor (you have to chose which one in t
 		name = cappadocia_event.25.a
 		add_treasury = {
 			subtract = has_monthly_income
+			min = -6000
 		}
 		scope:cap_beguile_gov_char_1 = {
 			add_gold = root.has_monthly_income
@@ -1456,6 +1484,7 @@ cappadocia_event.26 = { # bribe second governor (you have to chose which one in 
 		name = cappadocia_event.26.a
 		add_treasury = {
 			subtract = has_monthly_income
+			min = -6000
 		}
 		scope:cap_beguile_gov_char_2 = {
 			add_gold = root.has_monthly_income
@@ -2176,8 +2205,11 @@ cappadocia_event.43 = { # Ariarathes' Rebellion; you take over
 	right_portrait = char:50
 
 	immediate = {
-		overlord = {
-			save_scope_as = overlord_scope
+		if = {
+			limit = { is_subject = yes }
+			overlord = {
+				save_scope_as = overlord_scope
+			}
 		}
 		hidden_effect = {
 			char:50 = {
@@ -2228,11 +2260,18 @@ cappadocia_event.43 = { # Ariarathes' Rebellion; you take over
 					set_country_culture_right = citizen
 				}
 			}
-			scope:overlord_scope = {
-				release_subject = scope:new_country
-				make_subject = {
-					target = scope:old_country
-					type = satrapy
+			set_global_variable = {
+				name = ARI_tag
+				value = scope:new_country
+			}
+			if = {
+				limit = { exists = scope:overlord_scope }
+				scope:overlord_scope = {
+					release_subject = scope:new_country
+					make_subject = {
+						target = scope:old_country
+						type = satrapy
+					}
 				}
 			}
 			add_alliance = c:ARM
@@ -2276,6 +2315,23 @@ cappadocia_event.43 = { # Ariarathes' Rebellion; you take over
 			declare_war_with_wargoal = {
 				war_goal = imperial_conquest_wargoal
 				target = scope:new_country
+			}
+			hidden_effect = {
+				set_variable = {
+					name = ariarathid_war_watch
+					days = 1825
+				}
+				if = {
+					limit = { is_subject = yes }
+					set_variable = {
+						name = ariarathid_war_overlord
+						value = overlord
+					}
+				}
+				trigger_event = {
+					id = cappadocia_event.128
+					days = 14
+				}
 			}
 		}
 		# every_current_war = {
@@ -3227,7 +3283,7 @@ cappadocia_event.62 = {
 				release_subject = root
 			}
 		}
-		every_province = {
+		every_ownable_province = {
 			limit = {
 				OR = {
 					is_in_area = armenia_minor_area
@@ -3328,7 +3384,7 @@ cappadocia_event.63 = { #Name choices for Persia path
 				}
 			}
 			current_ruler = {
-				add_trait = achaemenid
+				grant_bloodline_to_descendants_effect = { BLOODLINE = achaemenid }
 			}
 		}
 		else = {
@@ -4124,6 +4180,7 @@ cappadocia_event.95 = { # task 29
 		name = cappadocia_event.95.a
 		current_ruler = {
 			add_popularity = 10
+			add_nickname = NICKNAME_PHILOPATOR
 		}
 		add_political_influence = 25
 	}
@@ -4356,7 +4413,6 @@ cappadocia_event.103 = { # task 3d
 			value = 25
 		}
 		p:7998 = {
-			set_city_status = city_metropolis
 			add_province_modifier = {
 				name = ariarathes_palace
 				duration = -1
@@ -4386,15 +4442,18 @@ cappadocia_event.104 = { # task 4d
 			value = 25
 		}
 		hidden_effect = {
-			every_owned_province = {
-				every_pops_in_province = {
-					limit = {
-						pop_hapiness >= 0.75
-						NOT = {
-							pop_culture = root.culture
+			while = {
+				count = 1000
+				random_owned_province = {
+					random_pops_in_province = {
+						limit = {
+							pop_hapiness >= 0.75
+							NOT = {
+								pop_culture = root.culture
+							}
 						}
+						set_pop_culture = root.culture
 					}
-					set_pop_culture = root.culture
 				}
 			}
 		}
@@ -4531,9 +4590,6 @@ cappadocia_event.109 = { # task 9d
 		}
 		custom_tooltip = cap_slave_raid_enabled_tt
 		set_variable = unlocked_slave_raiding
-		trigger_event = {
-			id = cappadocia_event.109
-		}
 	}
 }
 
@@ -4907,5 +4963,72 @@ cappadocia_event.127 = { # Little Corinth  cappadocia_mission_inv_23D_task
 			type = temple_state
 		}
 		add_political_influence = -50 
+	}
+}
+
+cappadocia_event.128 = { # Ariarathid war watchdog - the Cappadocian subject re-declares if an overlord transfer removed it from the war
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = ariarathid_war_watch
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				has_land = yes
+				has_global_variable = ARI_tag
+				global_var:ARI_tag = { has_land = yes }
+			}
+			if = {
+				limit = {
+					NOT = { war_with = global_var:ARI_tag }
+					trigger_if = {
+						limit = { has_variable = ariarathid_war_overlord }
+						NOT = { is_subject_of = var:ariarathid_war_overlord }
+					}
+					trigger_else = {
+						is_subject = yes
+					}
+				}
+				declare_war_with_wargoal = {
+					war_goal = imperial_conquest_wargoal
+					target = global_var:ARI_tag
+				}
+			}
+			if = {
+				limit = { war_with = global_var:ARI_tag }
+				if = {
+					limit = { is_subject = yes }
+					set_variable = {
+						name = ariarathid_war_overlord
+						value = overlord
+					}
+				}
+				else_if = {
+					limit = { has_variable = ariarathid_war_overlord }
+					remove_variable = ariarathid_war_overlord
+				}
+				trigger_event = {
+					id = cappadocia_event.128
+					days = 14
+				}
+			}
+			else = {
+				remove_variable = ariarathid_war_watch
+				if = {
+					limit = { has_variable = ariarathid_war_overlord }
+					remove_variable = ariarathid_war_overlord
+				}
+			}
+		}
+		else = {
+			remove_variable = ariarathid_war_watch
+			if = {
+				limit = { has_variable = ariarathid_war_overlord }
+				remove_variable = ariarathid_war_overlord
+			}
+		}
 	}
 }

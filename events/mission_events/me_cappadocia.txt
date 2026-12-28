@@ -24,37 +24,29 @@ cappadocia_event.1 = { # eumenes' kids start rebellion
 		custom_tooltip = eumenes_heirs_rise_up_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					char:432 = { is_alive = yes }
-				}
-				char:432 = {
-					remove_all_positions = yes
-					save_scope_as = eumenid_rebllion_leader
-				}
-			}
-			else_if = {
-				limit = {
-					char:433 = { is_alive = yes }
-				}
+				limit = { char:433 = { is_alive = yes } }
 				char:433 = {
 					remove_all_positions = yes
 					save_scope_as = eumenid_rebllion_leader
 				}
 			}
 			else_if = {
-				limit = {
-					char:434 = { is_alive = yes }
-				}
+				limit = { char:434 = { is_alive = yes } }
 				char:434 = {
 					remove_all_positions = yes
 					save_scope_as = eumenid_rebllion_leader
 				}
 			}
 			else_if = {
-				limit = {
-					char:435 = { is_alive = yes }
-				}
+				limit = { char:435 = { is_alive = yes } }
 				char:435 = {
+					remove_all_positions = yes
+					save_scope_as = eumenid_rebllion_leader
+				}
+			}
+			else_if = {
+				limit = { char:432 = { is_alive = yes } }
+				char:432 = {
 					remove_all_positions = yes
 					save_scope_as = eumenid_rebllion_leader
 				}
@@ -116,6 +108,17 @@ cappadocia_event.1 = { # eumenes' kids start rebellion
 				}
 				char:435 = {
 					move_country = scope:eumenid_rebellion_scope
+				}
+			}
+			# Artonis follows her children to the Eumenid court.
+			if = {
+				limit = { char:432 = { is_alive = yes } }
+				char:432 = {
+					if = {
+						limit = { NOT = { employer = scope:eumenid_rebellion_scope } }
+						move_country = scope:eumenid_rebellion_scope
+					}
+					set_home_country = scope:eumenid_rebellion_scope
 				}
 			}
 			scope:eumenid_rebellion_scope = {
@@ -3448,6 +3451,8 @@ cappadocia_event.64 = { # take over as Eumenes
 				add_to_list = new_country_province_list
 			}
 		}
+		# Eumenes already belongs to the established Eumenid family.
+		set_variable = preserve_existing_ruling_family
 		switch_player_country_effect = {
 			NEW_NAME = EUMENID_KINGDOM_NAME
             NEW_ADJECTIVE = EUMENID_KINGDOM_ADJ
@@ -3467,7 +3472,32 @@ cappadocia_event.64 = { # take over as Eumenes
             OLD_COUNTRY_RELIGION = roman_pantheon
             OLD_TAG = CAP
 		}
+		remove_variable = preserve_existing_ruling_family
 		hidden_effect = {
+			# The surviving mother remains at her children's court after the country split.
+			if = {
+				limit = { char:432 = { is_alive = yes } }
+				char:432 = {
+					if = {
+						limit = { NOT = { employer = scope:new_country } }
+						move_country = scope:new_country
+						set_home_country = scope:new_country
+					}
+				}
+			}
+			# Keep the new ruler's spouse with the Eumenid court.
+			scope:new_ruler = {
+				if = {
+					limit = { is_married = yes }
+					spouse = {
+						if = {
+							limit = { NOT = { employer = scope:new_country } }
+							move_country = scope:new_country
+							set_home_country = scope:new_country
+						}
+					}
+				}
+			}
 			scope:overlord_scope = {
 				release_subject = scope:new_country	
 				make_subject = {
@@ -4182,7 +4212,6 @@ cappadocia_event.95 = { # task 29
 			add_popularity = 10
 			add_nickname = NICKNAME_PHILOPATOR
 		}
-		add_political_influence = 25
 	}
 }
 
@@ -4216,11 +4245,10 @@ cappadocia_event.97 = { # task 31
 
 	option = { #
 		name = cappadocia_event.97.a
-		custom_tooltip = cilicia_pedias_claims_tt
 		current_ruler = {
 			add_popularity = 25
 		}
-		add_political_influence = 50
+		add_political_influence = 75
 		add_military_experience = 80
 		add_manpower = 20
 	}
@@ -4252,21 +4280,25 @@ cappadocia_event.99 = { # task 34b
 
 	left_portrait = current_ruler
 
-	option = { #
+	option = {
 		name = cappadocia_event.99.a
-		custom_tooltip = thracian_cap_opinion_tt
-		add_political_influence = -25
 		add_legitimacy = 5
-		set_primary_culture_cleanup_effect = {
-			NEW_PRIMARY_CULTURE = thracian
-			MAKE_OLD_CULTURE_INTEGRATED = yes
-		}
+		# Ensure a pop of the chosen culture exists before changing primary culture.
 		capital_scope = {
 			define_pop = {
 				type = nobles
 				religion = roman_pantheon
 				culture = thracian
 			}
+		}
+		if = {
+			limit = { NOT = { primary_culture = thracian } }
+			set_primary_culture_cleanup_effect = {
+				NEW_PRIMARY_CULTURE = thracian
+				MAKE_OLD_CULTURE_INTEGRATED = yes
+			}
+		}
+		capital_scope = {
 			define_pop = {
 				type = citizen
 				religion = roman_pantheon
@@ -4286,6 +4318,50 @@ cappadocia_event.99 = { # task 34b
 				type = freemen
 				religion = roman_pantheon
 				culture = thracian
+			}
+		}
+		custom_tooltip = thracian_cap_opinion_tt
+		hidden_effect = {
+			every_country = {
+				limit = {
+					country_culture_group = hellenic
+					NOT = {
+						primary_culture = macedonian
+					}
+				}
+				add_opinion = {
+					modifier = cap_greek_pos_opmod
+					target = root
+				}
+			}
+			every_country = {
+				limit = {
+					primary_culture = macedonian
+				}
+				add_opinion = {
+					modifier = cap_greek_neg_opmod
+					target = root
+				}
+			}
+		}
+		custom_tooltip = cap_anatolian_conversion_tt
+		hidden_effect = {
+			every_owned_province = {
+				limit = {
+					OR = {
+						is_in_region = asia_region
+						is_in_region = cilicia_region
+						is_in_region = galatia_region
+						is_in_region = bithynia_region
+						is_in_region = cappadocia_region
+						is_in_region = cappadocia_pontica_region
+					}
+					NOT = { is_in_area = cyprus_area }
+				}
+				every_pops_in_province = {
+					limit = { pop_culture = macedonian }
+					set_pop_culture = thracian
+				}
 			}
 		}
 	}
@@ -4293,26 +4369,41 @@ cappadocia_event.99 = { # task 34b
 	option = {
 		name = cappadocia_event.99.b
 		add_legitimacy = -5
+		# Ensure a pop of the chosen culture exists before changing primary culture.
+		capital_scope = {
+			define_pop = {
+				type = nobles
+				religion = roman_pantheon
+				culture = macedonian
+			}
+		}
+		if = {
+			limit = { NOT = { primary_culture = macedonian } }
+			set_primary_culture_cleanup_effect = {
+				NEW_PRIMARY_CULTURE = macedonian
+				MAKE_OLD_CULTURE_INTEGRATED = yes
+			}
+		}
 		capital_scope = {
 			define_pop = {
 				type = citizen
 				religion = roman_pantheon
-				culture = thracian
+				culture = macedonian
 			}
 			define_pop = {
 				type = citizen
 				religion = roman_pantheon
-				culture = thracian
+				culture = macedonian
 			}
 			define_pop = {
 				type = freemen
 				religion = roman_pantheon
-				culture = thracian
+				culture = macedonian
 			}
 			define_pop = {
 				type = freemen
 				religion = roman_pantheon
-				culture = thracian
+				culture = macedonian
 			}
 		}
 	}
@@ -5031,4 +5122,245 @@ cappadocia_event.128 = { # Ariarathid war watchdog - the Cappadocian subject re-
 			}
 		}
 	}
+}
+
+
+cappadocia_event.129 = {
+	type = country_event
+	title = cappadocia_event.129.t
+	desc = cappadocia_event.129.desc
+	picture = interesting_histories_greek_port
+	left_portrait = primary_heir
+	right_portrait = scope:cap_kadmeia
+	right_portrait = scope:cap_agiad
+
+	immediate = {
+		save_scope_as = cap_envoy_sender
+		if = {
+			limit = { c:EPI = { any_character = { this = char:121 is_alive = yes } } }
+			char:121 = { save_scope_as = cap_kadmeia }
+		}
+		if = {
+			limit = { c:SPA = { any_character = { has_trait = agiad is_female = yes is_alive = yes age >= 16 } } }
+			c:SPA = {
+				ordered_character = {
+					limit = { has_trait = agiad is_female = yes is_alive = yes age >= 16 }
+					order_by = { value = 0 subtract = age }
+					position = 0
+					check_range_bounds = no
+					save_scope_as = cap_agiad
+				}
+			}
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.a
+		trigger = {
+			c:SPA = { has_land = yes is_subject = no NOT = { war_with = root } }
+		}
+		c:SPA = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.d.ruler
+		trigger = {
+			c:SPA = { has_land = yes is_subject = no NOT = { war_with = root } }
+			exists = scope:cap_agiad
+			scope:cap_agiad = { is_alive = yes age >= 16 }
+			current_ruler = { is_alive = yes age >= 16 is_female = no }
+		}
+		current_ruler = { save_scope_as = cap_proposed_groom }
+		scope:cap_agiad = { save_scope_as = cap_proposed_bride }
+		if = {
+			limit = { scope:cap_agiad = { age > 40 } }
+			custom_tooltip = cap_older_bride_tt
+		}
+		if = {
+			limit = { current_ruler = { is_married = yes } }
+			custom_tooltip = cap_cast_aside_ruler_tt
+		}
+		c:SPA = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.d.heir
+		trigger = {
+			c:SPA = { has_land = yes is_subject = no NOT = { war_with = root } }
+			exists = scope:cap_agiad
+			scope:cap_agiad = { is_alive = yes age >= 16 }
+			primary_heir = { is_alive = yes age >= 16 is_female = no }
+		}
+		primary_heir = { save_scope_as = cap_proposed_groom }
+		scope:cap_agiad = { save_scope_as = cap_proposed_bride }
+		if = {
+			limit = { scope:cap_agiad = { age > 40 } }
+			custom_tooltip = cap_older_bride_tt
+		}
+		if = {
+			limit = { primary_heir = { is_married = yes } }
+			custom_tooltip = cap_cast_aside_heir_tt
+		}
+		c:SPA = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.b
+		trigger = {
+			c:EPI = { has_land = yes is_subject = no NOT = { war_with = root } }
+		}
+		c:EPI = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.f.ruler
+		trigger = {
+			c:EPI = { has_land = yes is_subject = no NOT = { war_with = root } }
+			exists = scope:cap_kadmeia
+			scope:cap_kadmeia = { is_alive = yes age >= 16 }
+			current_ruler = { is_alive = yes age >= 16 is_female = no }
+		}
+		current_ruler = { save_scope_as = cap_proposed_groom }
+		scope:cap_kadmeia = { save_scope_as = cap_proposed_bride }
+		if = {
+			limit = { scope:cap_kadmeia = { age > 40 } }
+			custom_tooltip = cap_older_bride_tt
+		}
+		if = {
+			limit = { current_ruler = { is_married = yes } }
+			custom_tooltip = cap_cast_aside_ruler_tt
+		}
+		c:EPI = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.f.heir
+		trigger = {
+			c:EPI = { has_land = yes is_subject = no NOT = { war_with = root } }
+			exists = scope:cap_kadmeia
+			scope:cap_kadmeia = { is_alive = yes age >= 16 }
+			primary_heir = { is_alive = yes age >= 16 is_female = no }
+		}
+		primary_heir = { save_scope_as = cap_proposed_groom }
+		scope:cap_kadmeia = { save_scope_as = cap_proposed_bride }
+		if = {
+			limit = { scope:cap_kadmeia = { age > 40 } }
+			custom_tooltip = cap_older_bride_tt
+		}
+		if = {
+			limit = { primary_heir = { is_married = yes } }
+			custom_tooltip = cap_cast_aside_heir_tt
+		}
+		c:EPI = {
+			save_scope_as = cap_envoy_recipient
+			trigger_event = { id = cappadocia_event.130 days = 3 }
+		}
+	}
+
+	option = {
+		name = cappadocia_event.129.c
+		add_political_influence = 50
+		add_treasury = 200
+	}
+}
+
+# The receiving court decides whether to accept the proposal.
+cappadocia_event.130 = {
+	type = country_event
+	title = cappadocia_event.130.t
+	desc = {
+		desc = cappadocia_event.130.desc
+		triggered_desc = {
+			trigger = { exists = scope:cap_proposed_groom exists = scope:cap_proposed_bride }
+			desc = cappadocia_event.130.marriage
+		}
+	}
+	picture = interesting_histories_greek_port
+	left_portrait = current_ruler
+	right_portrait = scope:cap_envoy_sender.current_ruler
+
+	option = {
+		name = cappadocia_event.130.a
+		trigger = {
+			scope:cap_envoy_sender = { has_land = yes is_subject = no NOT = { war_with = root } }
+			is_subject = no
+		}
+		if = {
+			limit = { exists = scope:cap_proposed_groom exists = scope:cap_proposed_bride }
+			scope:cap_proposed_groom = {
+				if = {
+					limit = { is_married = yes }
+					divorce_character = spouse
+				}
+			}
+			scope:cap_proposed_bride = {
+				if = {
+					limit = { is_married = yes }
+					divorce_character = spouse
+				}
+				move_country = scope:cap_proposed_groom.employer
+				hidden_effect = {
+					remove_character_modifier = foreign_citizen
+					set_home_country = scope:cap_proposed_groom.employer
+					set_as_minor_character = scope:cap_proposed_bride
+				}
+			}
+			scope:cap_proposed_groom = { marry_character = scope:cap_proposed_bride }
+		}
+		if = {
+			limit = { NOT = { alliance_with = scope:cap_envoy_sender } }
+			add_alliance = scope:cap_envoy_sender
+		}
+		scope:cap_envoy_sender = {
+			add_country_modifier = { name = cap_hellenic_embassies duration = 7300 }
+			trigger_event = { id = cappadocia_event.131 days = 3 }
+		}
+		ai_chance = {
+			factor = 95
+			modifier = { factor = 0.1 opinion = { target = scope:cap_envoy_sender value < -50 } }
+		}
+	}
+	option = {
+		name = cappadocia_event.130.b
+		scope:cap_envoy_sender = { trigger_event = { id = cappadocia_event.132 days = 3 } }
+		ai_chance = {
+			factor = 5
+			modifier = { factor = 10 opinion = { target = scope:cap_envoy_sender value < -50 } }
+		}
+	}
+}
+
+cappadocia_event.131 = {
+	type = country_event
+	title = cappadocia_event.131.t
+	desc = cappadocia_event.131.desc
+	picture = interesting_histories_greek_port
+	left_portrait = current_ruler
+	right_portrait = scope:cap_envoy_recipient.current_ruler
+	option = { name = cappadocia_event.131.a }
+}
+
+cappadocia_event.132 = {
+	type = country_event
+	title = cappadocia_event.132.t
+	desc = cappadocia_event.132.desc
+	picture = interesting_histories_greek_port
+	left_portrait = current_ruler
+	right_portrait = scope:cap_envoy_recipient.current_ruler
+	option = { name = cappadocia_event.132.a }
 }
